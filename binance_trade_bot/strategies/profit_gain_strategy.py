@@ -26,11 +26,18 @@ class Strategy:
         self.system_logger = system_logger
         self.system_configuration = system_configuration
         self.binance_client = binance_manager.binance_client
+        # UNIT-013: diretorio dos arquivos de estado/flags ("" = cwd, padrao
+        # inalterado; modo papel = data/paper) e diario opcional (None fora do papel).
+        self.state_dir = getattr(system_configuration, "STATE_DIR", "") or ""
+        self.journal = None
         
         bridge_attribute = getattr(self.system_configuration, 'BRIDGE', 'USDT')
         self.base_coin = getattr(bridge_attribute, 'symbol', bridge_attribute)
         
-        self.ai_agent = MarketAnalyzer(self.system_logger)
+        # UNIT-013: o modo papel injeta o stub via config (AI_ANALYZER_FACTORY);
+        # sem ele, o Comite de IA real (Gemini) como sempre.
+        analyzer_factory = getattr(self.system_configuration, "AI_ANALYZER_FACTORY", None) or MarketAnalyzer
+        self.ai_agent = analyzer_factory(self.system_logger)
         self.last_ai_verdict = "Aguardando lote de dados..."
         self.ai_cooldown_until = 0.0
         # T-041: todos os limiares de decisao/risco vem de ProfitGainParams
@@ -103,10 +110,22 @@ class Strategy:
         except Exception:
             return "v3.6.5"
 
+    def _state_path(self, file_name):
+        return os.path.join(self.state_dir, file_name) if self.state_dir else file_name
+
+    def _journal_event(self, method_name, *args, **kwargs):
+        """Gancho do diario do modo papel; nunca interfere na decisao."""
+        if self.journal is None:
+            return
+        try:
+            getattr(self.journal, method_name)(*args, **kwargs)
+        except Exception as journal_error:
+            self.system_logger.warning(f"[PAPEL] Falha no diário ({method_name}): {journal_error}")
+
     def _load_state(self):
-        if os.path.exists("profit_gain_state.json"):
+        if os.path.exists(self._state_path("profit_gain_state.json")):
             try:
-                with open("profit_gain_state.json", "r") as file_handler:
+                with open(self._state_path("profit_gain_state.json"), "r") as file_handler:
                     state_data = json.load(file_handler)
                     self.operation_start_time = state_data.get("operation_start_time", 0.0)
                     self.last_switch_time = state_data.get("last_switch_time", 0.0)
@@ -132,7 +151,7 @@ class Strategy:
 
     def _save_state(self):
         try:
-            atomic_write_json("profit_gain_state.json", {
+            atomic_write_json(self._state_path("profit_gain_state.json"), {
                 "operation_start_time": self.operation_start_time,
                 "last_switch_time": self.last_switch_time,
                 "active_altcoin_quantity": self.active_altcoin_quantity,
@@ -168,29 +187,29 @@ class Strategy:
             self._save_state()
 
     def _check_ui_flags(self):
-        if os.path.exists("cooldown.flag"):
+        if os.path.exists(self._state_path("cooldown.flag")):
             try:
-                with open("cooldown.flag", "r") as f:
+                with open(self._state_path("cooldown.flag"), "r") as f:
                     new_cd = int(f.read().strip())
                 self.motor_cooldown_minutes = new_cd
                 self.system_logger.info(f"⏱️ [UI OVERRIDE] Intervalo de scan do motor alterado para {new_cd} minutos.")
                 self._save_state()
-                os.remove("cooldown.flag")
+                os.remove(self._state_path("cooldown.flag"))
             except Exception:
                 pass
 
-        if os.path.exists("bb_std.flag"):
+        if os.path.exists(self._state_path("bb_std.flag")):
             try:
-                with open("bb_std.flag", "r") as f:
+                with open(self._state_path("bb_std.flag"), "r") as f:
                     new_std = float(f.read().strip())
                 self.bollinger_std = new_std
                 self.system_logger.info(f"📏 [UI OVERRIDE] Desvio Padrão de Bollinger ajustado para {new_std}.")
                 self._save_state()
-                os.remove("bb_std.flag")
+                os.remove(self._state_path("bb_std.flag"))
             except Exception:
                 pass
 
-        if os.path.exists("reset_trades.flag"):
+        if os.path.exists(self._state_path("reset_trades.flag")):
             self.trades_won = 0
             self.trades_lost = 0
             self.daily_profit_pct = 0.0
@@ -201,24 +220,24 @@ class Strategy:
                 
             self._save_state()
             try:
-                os.remove("reset_trades.flag")
+                os.remove(self._state_path("reset_trades.flag"))
                 self.system_logger.info("♻️ Placar sincronizado com zero no motor!")
             except Exception:
                 pass
                 
-        if os.path.exists("add_trade.flag"):
+        if os.path.exists(self._state_path("add_trade.flag")):
             self.max_daily_trades += 1
             self.ai_cooldown_until = time.time() + self.params.ui_override_cooldown_seconds
             self.system_logger.warning(f"🟢 [UI OVERRIDE] Limite de trades aumentado para {self.max_daily_trades}! Proxima analise forcada para daqui a 60s.")
             self._save_state()
             try:
-                os.remove("add_trade.flag")
+                os.remove(self._state_path("add_trade.flag"))
             except Exception:
                 pass
                 
-        if os.path.exists("force_sell.flag"):
+        if os.path.exists(self._state_path("force_sell.flag")):
             try:
-                os.remove("force_sell.flag")
+                os.remove(self._state_path("force_sell.flag"))
                 self._execute_forced_sell()
             except Exception as flag_error:
                 self.system_logger.error(f"Erro ao acionar flag de venda: {flag_error}")
@@ -241,12 +260,14 @@ class Strategy:
             free_balance = self._get_balance(self.current_operation_coin, free_only=True)
             ignore_tick, step_size_val = self.get_precision_filters(market_symbol)
             
-            self.binance_client.create_order(
-                symbol=market_symbol, 
-                side=SIDE_SELL, 
-                type=ORDER_TYPE_MARKET, 
+            forced_sell_response = self.binance_client.create_order(
+                symbol=market_symbol,
+                side=SIDE_SELL,
+                type=ORDER_TYPE_MARKET,
                 quantity=self.format_decimal(free_balance, step_size_val)
             )
+            self._journal_event("on_sell", self.current_operation_coin, current_close_price, "FORCADA",
+                                drop_percentage, forced_sell_response)
             
             if drop_percentage > 0:
                 self.trades_won += 1
@@ -296,9 +317,16 @@ class Strategy:
         self._check_ui_flags()
         self._check_daily_reset()
         
-        self.system_status_ui = "" 
-        self.scan_market()
-        self._write_json_ui()
+        self.system_status_ui = ""
+        self._journal_event("begin_cycle")
+        try:
+            self.scan_market()
+            self._write_json_ui()
+        except Exception as scan_error:
+            self._journal_event("on_error", f"Exceção no ciclo de scan: {scan_error}")
+            raise
+        finally:
+            self._journal_event("end_cycle", self)
 
     def update_values(self):
         self._check_ui_flags()
@@ -644,6 +672,7 @@ class Strategy:
             
             self.active_current_price = executed_buy_price
             self.operation_time_string = "0h 0m"
+            self._journal_event("on_buy", coin_symbol, executed_buy_price, self.active_altcoin_quantity, calculated_atr_stop)
             self._write_json_ui() 
             
             return True
@@ -778,7 +807,9 @@ class Strategy:
             available_free_balance = self._get_balance(self.current_operation_coin, free_only=True)
             ignore_tick, step_size_val = self.get_precision_filters(market_symbol)
 
-            self.binance_client.create_order(symbol=market_symbol, side=SIDE_SELL, type=ORDER_TYPE_MARKET, quantity=self.format_decimal(available_free_balance, step_size_val))
+            rule_sell_response = self.binance_client.create_order(symbol=market_symbol, side=SIDE_SELL, type=ORDER_TYPE_MARKET, quantity=self.format_decimal(available_free_balance, step_size_val))
+            self._journal_event("on_sell", self.current_operation_coin, self.active_current_price, executed_sell_reason,
+                                drop_percentage, rule_sell_response)
 
             if "STOP" in executed_sell_reason: 
                 self.trades_lost += 1
@@ -860,6 +891,7 @@ class Strategy:
                 continue 
                 
             if enriched_data:
+                self._journal_event("on_scanned", check_coin)
                 aligned_coin_str = f"{check_coin: <7}"
                 ui_line_text = f"💼 {aligned_coin_str}: ${enriched_data['current_price']:.4f} ({enriched_data['change_24h_pct']})"
                 
@@ -880,12 +912,39 @@ class Strategy:
                     except Exception:
                         ema_flt = 0.0
                     ema_ok = bool(ema_flt < self.params.ema21_max_distance_pct)
+                    # modo papel: radar dos critérios do Porteiro (só registra; não altera nenhuma decisão)
+                    self._journal_event("on_coin_checked", check_coin, {
+                        "preco": enriched_data.get("current_price"),
+                        "variacao24hPct": cur_change_flt,
+                        "quedaMin24hPct": min_change_flt,
+                        "quedaExigidaPct": req_bottom_flt,
+                        "quedaOk": bool(min_change_flt <= req_bottom_flt),
+                        "faixaOk": bool(-self.disaster_stop_pct <= cur_change_flt <= self.params.change_24h_max_pct),
+                        "bollingerOk": bool(bollinger_ok),
+                        "bollingerTf": enriched_data.get("bollinger_touch_timeframe"),
+                        "volumePct": enriched_data.get("volume_15m_pct"),
+                        "volumeOk": bool(vol_ok),
+                        "emaDistPct": ema_flt,
+                        "emaOk": ema_ok,
+                        "regimeOk": None,
+                    })
                     
                     if min_change_flt <= req_bottom_flt and -self.disaster_stop_pct <= cur_change_flt <= self.params.change_24h_max_pct:
                         dossier_cache.append(enriched_data)
                         # T-040: gate de regime SMA200 diario antes da IA (economiza tokens)
-                        if bollinger_ok and vol_ok and ema_ok and self._regime_allows_entry(market_symbol, enriched_data):
+                        porteiro_ok = bollinger_ok and vol_ok and ema_ok
+                        if porteiro_ok:
+                            self._journal_event("on_candidate", check_coin, enriched_data.get("current_price"),
+                                                f"24h {enriched_data.get('change_24h_pct')} | EMA21 {enriched_data.get('ema21_1h_distance_pct')} | BB {enriched_data.get('bollinger_touch_timeframe')}")
+                        regime_allowed = porteiro_ok and self._regime_allows_entry(market_symbol, enriched_data)
+                        if porteiro_ok:
+                            self._journal_event("on_regime_checked", check_coin, regime_allowed,
+                                                enriched_data.get("sma200_daily_distance_pct"))
+                        if regime_allowed:
                             ai_batch_payload.append(enriched_data)
+                        elif porteiro_ok:
+                            self._journal_event("on_regime_block", check_coin, enriched_data.get("current_price"),
+                                                f"SMA{int(self.params.regime_sma_period)} diária: dist {enriched_data.get('sma200_daily_distance_pct')}%")
                 except Exception:
                     pass
 
@@ -998,6 +1057,9 @@ class Strategy:
                                         
                                 ai_confidence = swap_analysis.get("final_confidence", 0)
                                 swap_decision_desc = swap_analysis.get("decision_summary", "Decisão mantida em HOLD.")
+                                self._journal_event("on_ai", "swap", [a["coin"] for a in swap_payload], winning_swap_coin, ai_confidence,
+                                                    swap_decision_desc,
+                                                    winning_swap_coin not in ["HOLD", "NENHUMA"] and ai_confidence >= self.params.ai_min_confidence_swap)
                                     
                                 if winning_swap_coin not in ["HOLD", "NENHUMA"] and ai_confidence >= self.params.ai_min_confidence_swap:
                                     chosen_asset = next((item for item in swap_payload if item['coin'] == winning_swap_coin), None)
@@ -1015,7 +1077,9 @@ class Strategy:
                                         available_free_balance = self._get_balance(self.current_operation_coin, free_only=True)
                                         ignore_tick, step_size_val = self.get_precision_filters(market_symbol)
                                             
-                                        self.binance_client.create_order(symbol=market_symbol, side=SIDE_SELL, type=ORDER_TYPE_MARKET, quantity=self.format_decimal(available_free_balance, step_size_val))
+                                        swap_sell_response = self.binance_client.create_order(symbol=market_symbol, side=SIDE_SELL, type=ORDER_TYPE_MARKET, quantity=self.format_decimal(available_free_balance, step_size_val))
+                                        self._journal_event("on_sell", self.current_operation_coin, self.active_current_price, "SWAP",
+                                                            drop_percentage, swap_sell_response)
                                         time.sleep(2)
                                             
                                         self.trades_lost += 1 
@@ -1070,6 +1134,9 @@ class Strategy:
                     
                 ai_final_confidence = ai_agent_analysis.get("final_confidence", 0)
                 ai_decision_summary = ai_agent_analysis.get("decision_summary", "Sem motivo específico.")
+                self._journal_event("on_ai", "entrada", [a["coin"] for a in ai_batch_payload], ai_winning_coin, ai_final_confidence,
+                                    ai_decision_summary,
+                                    ai_winning_coin != "NENHUMA" and ai_final_confidence >= self.params.ai_min_confidence_entry)
 
                 self.system_logger.info("================ RELATÓRIO DA HORA ===================")
                 self.system_logger.info(f"📋 Ativos Analisados : {len(ai_batch_payload)} moedas")
@@ -1169,6 +1236,6 @@ class Strategy:
         }
 
         try:
-            atomic_write_json("bot_status.json", state_data_payload, ensure_ascii=False, indent=2)
+            atomic_write_json(self._state_path("bot_status.json"), state_data_payload, ensure_ascii=False, indent=2)
         except Exception:
             pass

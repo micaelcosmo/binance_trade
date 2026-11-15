@@ -148,3 +148,11 @@ ai_cooldown_minutes=45
 # min_entry_balance = 5.1
 # Valor minimo (em moeda base) para considerar uma posicao ainda aberta.
 # min_position_value = 5.0
+#
+# --- Modo papel (paper trading) — UNIT-013 ---
+# Roda o motor real com precos PUBLICOS da Binance, ordens/saldo SIMULADOS
+# (data/paper/carteira.json) e IA stub (sem Gemini). Nao usa as chaves acima.
+# Alternativa: variavel de ambiente PAPER=1 (a env tem prioridade; PAPER=0 desliga).
+# Saldo virtual inicial: env PAPER_SALDO_USDT (padrao 11). IA: env PAPER_AI=stub (unica opcao).
+# Detalhes: binance_trade_bot/paper/README.md
+# paper_mode = false

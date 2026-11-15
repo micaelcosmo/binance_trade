@@ -1,6 +1,7 @@
 # UNIT-013 · Modo papel (paper trading) e view ao vivo no painel (E5)
 
-- **Status:** Approved (pedido do Micael em 2026-11-11: "Modo papel… view que mostra esses testes acontecendo… obrigatoriamente no painel com fluxo")
+- **Status:** Implemented (motor papel: T-061…T-064, ag-paper, 2026-11-11) · painel T-065/T-066 com o orquestrador
+  (aprovada em 2026-11-11 pelo pedido do Micael: "Modo papel… view que mostra esses testes acontecendo… obrigatoriamente no painel com fluxo")
 - **Épico:** E5 · **Prioridade:** 0 · **Tasks:** T-060…T-066
 - **ADRs:** ADR-0013 (testes de trading só com mock), ADR-0003 (credenciais nunca lidas)
 - **Arquitetura:** `arch.yaml#dev_tooling.devpanel`, `#strategies.profit_gain`
@@ -13,7 +14,7 @@ no lugar do Gemini. O painel de dev ganha uma view ao vivo (gráficos + fluxo de
 ## Escopo
 - Ativação: variável de ambiente `PAPER=1` (ou `paper_mode=true` em `[profit_gain]`). Em papel o motor **não** usa as chaves do
   `user.cfg` para nada (cliente sem chaves), não abre user-data stream e não chama o Gemini (`PAPER_AI=stub`, padrão).
-- Saldo virtual inicial: `PAPER_SALDO_USDT` (padrão 1000). Taxa 0,1% e slippage 0,05% por lado (mesmo mock da simulação).
+- Saldo virtual inicial: `PAPER_SALDO_USDT` (padrão **11** — pedido do Micael em 2026-11-11; valem as regras reais de saldo pequeno: `min_entry_balance` 5,1 e notional mínimo 5). Taxa 0,1% e slippage 0,05% por lado (mesmo mock da simulação).
 - Diário em `data/paper/` (gitignored), contrato abaixo. Escrita atômica para `estado.json`; append para `.jsonl`.
 - Fora do escopo: mudar regras da estratégia; usar a IA real (fica para o shadow-mode da D-210/D-211).
 
@@ -73,8 +74,17 @@ precos.jsonl:           # 1 linha por ciclo com posição aberta (moeda monitora
 ```
 
 ## Critérios de aceite
-- [ ] `PAPER=1 python -m binance_trade_bot` sobe, varre o mercado com dados públicos e grava o diário, sem ler credenciais nem chamar o Gemini.
-- [ ] Ordens só na exchange simulada; nenhuma chamada autenticada à Binance (teste com cliente que falha em qualquer endpoint privado).
-- [ ] Testes pytest do modo papel passam junto com a suíte (venv313).
+- [x] `PAPER=1 python -m binance_trade_bot` sobe, varre o mercado com dados públicos e grava o diário, sem ler credenciais nem chamar o Gemini.
+- [x] Ordens só na exchange simulada; nenhuma chamada autenticada à Binance (teste com cliente que falha em qualquer endpoint privado).
+- [x] Testes pytest do modo papel passam junto com a suíte (venv313).
 - [ ] Painel: card "Modo papel" com botão para a view `/papel`; view com patrimônio, preço da posição com compra/venda/alvo/stop, fluxo de decisões com contagens e lista de eventos/trades, atualizando sozinha.
 - [ ] Épico E5 aparece no fluxo do plano com as tasks.
+
+## Implementação (motor)
+- Código: `binance_trade_bot/paper/` (`client.py`, `ai_stub.py`, `journal.py`, `runtime.py`, `README.md`).
+- Ganchos: `config.py` (PAPER_MODE, STATE_DIR, PAPER_AI, PAPER_SALDO_USDT; zera as chaves em papel),
+  `binance_api_manager.py` (PaperClient + NullStreamManager), `crypto_trading.py` (log/DB separados, injeção do stub,
+  verificação fail-closed, diário), `profit_gain_strategy.py` (`_state_path`, `journal`/`_journal_event`,
+  `AI_ANALYZER_FACTORY` — regras de decisão inalteradas).
+- Testes: `tests/test_paper_client.py`, `tests/test_paper_journal.py` (rede bloqueada; ciclo completo da estratégia real
+  validando o contrato do diário).

@@ -78,6 +78,29 @@ class Config:
         # Anti-crash: chave invalida -> mantem valor anterior + aviso.
         from .strategies.profit_gain_params import load_profit_gain_params, params_from_legacy_config
 
+        # Modo papel (UNIT-013): env PAPER tem prioridade sobre [profit_gain] paper_mode.
+        # A chave e removida do parser antes do loader dos parametros (nao e um
+        # ProfitGainParams e geraria aviso de "chave desconhecida").
+        from .paper import DEFAULT_PAPER_SALDO_USDT, PAPER_DIR, resolve_paper_flag
+
+        paper_cfg_value = ""
+        if config.has_section("profit_gain") and config.has_option("profit_gain", "paper_mode"):
+            paper_cfg_value = config.get("profit_gain", "paper_mode", raw=True)
+            config.remove_option("profit_gain", "paper_mode")
+        self.PAPER_MODE = resolve_paper_flag(os.environ.get("PAPER"), paper_cfg_value)
+        # Diretorio dos arquivos de estado do motor (profit_gain_state.json,
+        # bot_status.json, *.flag): "" = cwd (padrao inalterado); papel = data/paper.
+        self.STATE_DIR = PAPER_DIR if self.PAPER_MODE else ""
+        self.PAPER_AI = (os.environ.get("PAPER_AI") or "stub").strip().lower()
+        try:
+            self.PAPER_SALDO_USDT = float(os.environ.get("PAPER_SALDO_USDT") or DEFAULT_PAPER_SALDO_USDT)
+        except ValueError:
+            self.PAPER_SALDO_USDT = DEFAULT_PAPER_SALDO_USDT
+        if self.PAPER_MODE:
+            # Em papel as chaves nunca sao usadas: descarta-as da memoria.
+            self.BINANCE_API_KEY = ""
+            self.BINANCE_API_SECRET_KEY = ""
+
         def _warn_params(message):
             print(f"⚠️ {message}")
 

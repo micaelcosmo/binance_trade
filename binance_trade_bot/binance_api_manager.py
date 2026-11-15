@@ -21,12 +21,19 @@ from .models import Coin
 
 class BinanceAPIManager:
     def __init__(self, config: Config, db: Database, logger: Logger, testnet=False):
-        self.binance_client = Client(
-            config.BINANCE_API_KEY,
-            config.BINANCE_API_SECRET_KEY,
-            tld=config.BINANCE_TLD,
-            testnet=testnet,
-        )
+        self.paper_mode = bool(getattr(config, "PAPER_MODE", False))
+        if self.paper_mode:
+            # UNIT-013: cliente sem chaves (publico) + exchange simulada.
+            from .paper.client import build_paper_client
+
+            self.binance_client = build_paper_client(config, logger)
+        else:
+            self.binance_client = Client(
+                config.BINANCE_API_KEY,
+                config.BINANCE_API_SECRET_KEY,
+                tld=config.BINANCE_TLD,
+                testnet=testnet,
+            )
         self.db = db
         self.logger = logger
         self.config = config
@@ -37,6 +44,12 @@ class BinanceAPIManager:
         self.setup_websockets()
 
     def setup_websockets(self):
+        if self.paper_mode:
+            # Papel: sem user-data stream/websocket (exigem chave); preco via REST.
+            from .paper.client import NullStreamManager
+
+            self.stream_manager = NullStreamManager()
+            return
         self.stream_manager = BinanceStreamManager(
             self.cache,
             self.config,

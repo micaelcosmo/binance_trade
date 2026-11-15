@@ -23,12 +23,24 @@ from .scheduler import SafeScheduler
 from .strategies import get_strategy
 
 def main():
-    logger = Logger()
+    config = Config()
+    paper_mode = bool(getattr(config, "PAPER_MODE", False))
+
+    # Papel: log separado e sem notificacoes (apprise) para nao poluir o canal real.
+    logger = Logger("paper_trading", enable_notifications=False) if paper_mode else Logger()
     logger.info("=============================================")
     logger.info("☕ Aguarde... Inicializando os componentes do Bot")
     logger.info("=============================================")
 
-    config = Config()
+    paper_ia_mode = None
+    if paper_mode:
+        from .paper import runtime as paper_runtime
+
+        try:
+            paper_ia_mode = paper_runtime.prepare(config, logger)
+        except paper_runtime.PaperSetupError as setup_error:
+            logger.error(f"🛑 [PAPEL] {setup_error}")
+            return
 
     # =====================================================================
     # 🛑 CIRURGIA V3 (CONDICIONAL) 🛑
@@ -48,7 +60,7 @@ def main():
     
     logger.info("🔗 Estabelecendo conexão segura com a Binance API...")
     
-    db = Database(logger, config)
+    db = Database(logger, config, uri="sqlite:///data/paper/crypto_trading.db") if paper_mode else Database(logger, config)
     
     manager = BinanceAPIManager(config, db, logger, config.TESTNET)
     
@@ -66,14 +78,24 @@ def main():
         
     logger.info(f"✅ Estratégia selecionada: {config.STRATEGY}")
     trader = strategy(manager, db, logger, config)
+    journal = None
+    if paper_mode:
+        try:
+            journal = paper_runtime.attach_journal(trader, manager, config, paper_ia_mode)
+        except paper_runtime.PaperSetupError as setup_error:
+            logger.error(f"🛑 [PAPEL] {setup_error}")
+            return
     
     logger.info("Database checked. Bot structure ready.")
 
     db.create_database()
     db.set_coins(config.SUPPORTED_COIN_LIST)
-    db.migrate_old_state()
+    if not paper_mode:  # papel nao consome arquivos de migracao do modo real
+        db.migrate_old_state()
 
     trader.initialize()
+    if journal is not None:
+        journal.start(trader)
 
     logger.info(f"⏳ Bot pronto. A primeira análise ocorrerá em {config.SCOUT_SLEEP_TIME} segundos.")
 
@@ -88,6 +110,11 @@ def main():
             schedule.run_pending()
             time.sleep(1)
     finally:
+        if journal is not None:
+            try:
+                journal.stop(trader)
+            except Exception:
+                pass
         try:
             manager.stream_manager.close()
         except:
