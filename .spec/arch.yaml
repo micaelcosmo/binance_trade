@@ -62,6 +62,17 @@ runtime:
         - "profit_gain: BinanceStreamManager substituído por FakeStreamManager (sem websocket) — crypto_trading.py"
         - "Database SQLAlchemy ainda é criado/migrado no boot (legado; profit_gain persiste em JSON)"
       stop: "app.py handle_stop → bot_process.kill()"
+    - id: motor_papel                       # UNIT-013 / T-061..T-064
+      cmd: 'PAPER=1 PYTHONUTF8=1 D:/binance_trade_work/venv313/Scripts/python.exe -m binance_trade_bot'
+      activation: "env PAPER=1 (prioridade; PAPER=0 desliga) ou [profit_gain] paper_mode=true"
+      env: {PAPER_SALDO_USDT: "11 (padrão)", PAPER_AI: "stub (única opção)"}
+      client: "binance_trade_bot/paper/client.py PaperClient — público via Client() SEM chaves (_request bloqueia signed=True); privados simulados sobre simulation/mock_exchange (taxa 0,1%, slippage 0,05%); não mapeado → PaperPrivateEndpointError"
+      stream: "NullStreamManager (sem websocket/user-data stream)"
+      ai: "PaperStubAnalyzer injetado via config.AI_ANALYZER_FACTORY; boot aborta se a IA não for o stub"
+      state_dir: "data/paper/ (Config.STATE_DIR): carteira.json, estado.json, eventos.jsonl, equity.jsonl, precos.jsonl, bot_status.json, profit_gain_state.json, *.flag, crypto_trading.db"
+      log: "logs/paper_trading.log; notificações apprise desligadas"
+      runs_in_parallel_with: motor       # arquivos separados; não sobrescreve o estado do modo real
+      docs: binance_trade_bot/paper/README.md
     - id: devpanel
       cmd: ".venv/Scripts/python devpanel/server.py [--port 5055]"
       bind: "127.0.0.1:5055"
@@ -423,6 +434,11 @@ strategies:
       error_cooldown_s: 300
     recovery: "com USDT < $5 assume a 1ª moeda da carteira com valor >= $5; preço via histórico de trades"
     params: "ProfitGainParams (binance_trade_bot/strategies/profit_gain_params.py); override opcional em [profit_gain] do user.cfg — T-041"
+    paper_mode:                       # UNIT-013 — mesmas regras de decisão, só troca cliente/IA/caminhos
+      state_paths: "Strategy._state_path(): STATE_DIR ('' = cwd, padrão inalterado; papel = data/paper)"
+      journal: "Strategy.journal (None fora do papel) + _journal_event(): on_scanned, on_candidate (Porteiro antes do regime), on_regime_block, on_ai, on_buy, on_sell, on_error, begin/end_cycle — exceções do diário nunca sobem"
+      ai_stub: "entrada: candidata com menor ema21_1h_distance_pct (desempate 24h → alfabética), confiança 92; Tribunal: HOLD"
+      contract: ".spec/units/UNIT-013-modo-papel.md#contrato-do-diário"
     calibration: "sim-001 (simulation/reports/sim-001-calibracao.md): aplicado só o gate SMA200 diário (T-040). NÃO aplicados: trailing_drop 0,2 e stop_mult 3 (marginais; quebram com latência/slippage)"
   legacy:
     default: "rotação com momentum (24h >= 2%), modo sobrevivência BTC <= -2.5%, trailing global 3.5/0.4, timeout 120 min, geladeira 60 min — sem stop, estado em memória"
