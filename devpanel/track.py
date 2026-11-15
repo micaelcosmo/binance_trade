@@ -52,11 +52,11 @@ def parse_ts(value):
 
 
 def minutes_between(start, end=None) -> float:
-    s = parse_ts(start)
-    if not s:
+    start_time = parse_ts(start)
+    if not start_time:
         return 0.0
-    e = parse_ts(end) or dt.datetime.now().astimezone()
-    return round(max((e - s).total_seconds(), 0) / 60, 1)
+    end_time = parse_ts(end) or dt.datetime.now().astimezone()
+    return round(max((end_time - start_time).total_seconds(), 0) / 60, 1)
 
 
 # --------------------------------------------------------------------------- io
@@ -66,9 +66,9 @@ def locked(timeout: float = 20.0):
     deadline = time.time() + timeout
     while True:
         try:
-            fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, str(os.getpid()).encode())
-            os.close(fd)
+            lock_descriptor = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(lock_descriptor, str(os.getpid()).encode())
+            os.close(lock_descriptor)
             break
         except FileExistsError:
             # lock órfão (processo morreu) — expira após 30s
@@ -87,26 +87,26 @@ def locked(timeout: float = 20.0):
 
 
 def atomic_write(path: str, text: str) -> None:
-    d = os.path.dirname(path)
-    fd, tmp = tempfile.mkstemp(dir=d, prefix=".tmp-", suffix=".md")
-    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-        f.flush()
-        os.fsync(f.fileno())
-    for _ in range(20):  # Windows: leitor pode segurar o arquivo por instantes
+    directory = os.path.dirname(path)
+    temp_descriptor, temp_path = tempfile.mkstemp(dir=directory, prefix=".tmp-", suffix=".md")
+    with os.fdopen(temp_descriptor, "w", encoding="utf-8", newline="\n") as temp_file:
+        temp_file.write(text)
+        temp_file.flush()
+        os.fsync(temp_file.fileno())
+    for _attempt in range(20):  # Windows: leitor pode segurar o arquivo por instantes
         try:
-            os.replace(tmp, path)
+            os.replace(temp_path, path)
             return
         except PermissionError:
             time.sleep(0.05)
-    os.replace(tmp, path)
+    os.replace(temp_path, path)
 
 
 def read_block(path: str) -> dict:
     if not os.path.exists(path):
         return {}
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
+    with open(path, encoding="utf-8") as markdown_file:
+        text = markdown_file.read()
     if BEGIN not in text:
         return {}
     chunk = text.split(BEGIN, 1)[1].split(END, 1)[0]
@@ -130,61 +130,63 @@ def dump_yaml(data: dict) -> str:
 
 
 # ------------------------------------------------------------------- rendering
-def _cell(v) -> str:
-    return str(v if v not in (None, "") else "—").replace("|", "/").replace("\n", " ")
+def _cell(value) -> str:
+    return str(value if value not in (None, "") else "—").replace("|", "/").replace("\n", " ")
 
 
 def _table(headers, rows) -> str:
-    out = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
-    out += ["| " + " | ".join(_cell(c) for c in r) + " |" for r in rows]
-    return "\n".join(out)
+    lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
+    lines += ["| " + " | ".join(_cell(cell) for cell in row) + " |" for row in rows]
+    return "\n".join(lines)
 
 
-def render_status(s: dict) -> str:
-    p = s["project"]
-    tasks = s["tasks"]
-    done = sum(1 for t in tasks if t.get("status") == "done")
+def render_status(status_data: dict) -> str:
+    project = status_data["project"]
+    tasks = status_data["tasks"]
+    done = sum(1 for task in tasks if task.get("status") == "done")
     lines = [
         "# STATUS — acompanhamento de desenvolvimento",
         "",
-        f"> Atualizado em **{s.get('updated_at', '—')}** · branch `{p.get('branch', '—')}` · "
-        f"versão `{p.get('version', '—')}` · {done}/{len(tasks)} tasks concluídas.",
+        f"> Atualizado em **{status_data.get('updated_at', '—')}** · branch `{project.get('branch', '—')}` · "
+        f"versão `{project.get('version', '—')}` · {done}/{len(tasks)} tasks concluídas.",
         "> Fonte de verdade = bloco YAML no fim. Atualize via `python devpanel/track.py ...`. "
         "Painel: `python devpanel/server.py` → http://127.0.0.1:5055",
         "",
         "## Agentes",
         "",
         _table(["id", "nome", "status", "task", "step atual", "heartbeat"],
-               [[a.get("id"), a.get("name"), a.get("status"), a.get("task"), a.get("step"),
-                 a.get("heartbeat")] for a in s["agents"]]),
+               [[agent.get("id"), agent.get("name"), agent.get("status"), agent.get("task"), agent.get("step"),
+                 agent.get("heartbeat")] for agent in status_data["agents"]]),
         "",
         "## Épicos",
         "",
         _table(["id", "P", "épico", "status"],
-               [[e.get("id"), e.get("priority"), e.get("title"), e.get("status")] for e in s["epics"]]),
+               [[epic.get("id"), epic.get("priority"), epic.get("title"), epic.get("status")]
+                for epic in status_data["epics"]]),
         "",
         "## Tasks",
         "",
         _table(["id", "épico", "task", "status", "agente", "steps"],
-               [[t.get("id"), t.get("epic"), t.get("title"), t.get("status"), t.get("agent"),
-                 f"{sum(1 for x in t.get('steps', []) if x.get('done'))}/{len(t.get('steps', []))}"]
-                for t in tasks]),
+               [[task.get("id"), task.get("epic"), task.get("title"), task.get("status"), task.get("agent"),
+                 f"{sum(1 for step in task.get('steps', []) if step.get('done'))}/{len(task.get('steps', []))}"]
+                for task in tasks]),
         "",
         "## Decisões para o Micael",
         "",
         _table(["id", "bloqueante", "pergunta", "opções", "status", "resposta"],
-               [[d.get("id"), "sim" if d.get("blocking") else "não", d.get("question"),
-                 " / ".join(d.get("options", []) or []), d.get("status"), d.get("answer")]
-                for d in s["decisions"]]),
+               [[decision.get("id"), "sim" if decision.get("blocking") else "não", decision.get("question"),
+                 " / ".join(decision.get("options", []) or []), decision.get("status"), decision.get("answer")]
+                for decision in status_data["decisions"]]),
         "",
         "## Últimos eventos",
         "",
-        "\n".join(f"- `{e.get('at')}` **{e.get('who')}** — {e.get('msg')}" for e in s["events"][-15:][::-1])
+        "\n".join(f"- `{event_item.get('at')}` **{event_item.get('who')}** — {event_item.get('msg')}"
+                  for event_item in status_data["events"][-15:][::-1])
         or "- —",
         "",
         BEGIN,
         "```yaml",
-        dump_yaml(s).rstrip(),
+        dump_yaml(status_data).rstrip(),
         "```",
         END,
         "",
@@ -192,40 +194,41 @@ def render_status(s: dict) -> str:
     return "\n".join(lines)
 
 
-def render_tempo(s: dict, t: dict) -> str:
-    rows, tot_est, tot_spent = [], 0.0, 0.0
-    for task in s["tasks"]:
-        rec = t["tasks"].get(task["id"], {})
-        est = float(rec.get("estimate_min") or 0)
-        spent = minutes_between(rec.get("started_at"), rec.get("finished_at")) if rec.get("started_at") else 0.0
-        rec["spent_min"] = spent
-        tot_est += est
-        tot_spent += spent
-        delta = f"{spent - est:+.0f}" if est and spent else "—"
-        rows.append([task["id"], task.get("title"), est or "—", spent or "—", delta,
-                     rec.get("started_at"), rec.get("finished_at")])
-    arows = []
-    for aid, rec in t["agents"].items():
-        rec["alive_min"] = minutes_between(rec.get("spawned_at"), rec.get("ended_at"))
-        arows.append([aid, rec.get("spawned_at"), rec.get("ended_at"), rec["alive_min"]])
-    t["totals"] = {"estimate_min": round(tot_est, 1), "spent_min": round(tot_spent, 1)}
+def render_tempo(status_data: dict, tempo_data: dict) -> str:
+    task_rows, total_estimate, total_spent = [], 0.0, 0.0
+    for task in status_data["tasks"]:
+        record = tempo_data["tasks"].get(task["id"], {})
+        estimate = float(record.get("estimate_min") or 0)
+        spent = (minutes_between(record.get("started_at"), record.get("finished_at"))
+                 if record.get("started_at") else 0.0)
+        record["spent_min"] = spent
+        total_estimate += estimate
+        total_spent += spent
+        delta = f"{spent - estimate:+.0f}" if estimate and spent else "—"
+        task_rows.append([task["id"], task.get("title"), estimate or "—", spent or "—", delta,
+                          record.get("started_at"), record.get("finished_at")])
+    agent_rows = []
+    for agent_id, record in tempo_data["agents"].items():
+        record["alive_min"] = minutes_between(record.get("spawned_at"), record.get("ended_at"))
+        agent_rows.append([agent_id, record.get("spawned_at"), record.get("ended_at"), record["alive_min"]])
+    tempo_data["totals"] = {"estimate_min": round(total_estimate, 1), "spent_min": round(total_spent, 1)}
     lines = [
         "# TEMPO — estimado × gasto",
         "",
-        f"> Atualizado em **{s.get('updated_at', '—')}** · estimado total **{tot_est:.0f} min** · "
-        f"gasto total **{tot_spent:.0f} min**. Tempos em minutos (relógio de parede).",
+        f"> Atualizado em **{status_data.get('updated_at', '—')}** · estimado total **{total_estimate:.0f} min** · "
+        f"gasto total **{total_spent:.0f} min**. Tempos em minutos (relógio de parede).",
         "",
         "## Por task",
         "",
-        _table(["task", "título", "estimado", "gasto", "Δ", "início", "fim"], rows),
+        _table(["task", "título", "estimado", "gasto", "Δ", "início", "fim"], task_rows),
         "",
         "## Por agente",
         "",
-        _table(["agente", "criado", "encerrado", "vivo (min)"], arows),
+        _table(["agente", "criado", "encerrado", "vivo (min)"], agent_rows),
         "",
         BEGIN,
         "```yaml",
-        dump_yaml(t).rstrip(),
+        dump_yaml(tempo_data).rstrip(),
         "```",
         END,
         "",
@@ -233,277 +236,278 @@ def render_tempo(s: dict, t: dict) -> str:
     return "\n".join(lines)
 
 
-def save(s: dict, t: dict) -> None:
-    s["updated_at"] = now()
-    s["events"] = s["events"][-MAX_EVENTS:]
-    atomic_write(STATUS_MD, render_status(s))
-    atomic_write(TEMPO_MD, render_tempo(s, t))
+def save(status_data: dict, tempo_data: dict) -> None:
+    status_data["updated_at"] = now()
+    status_data["events"] = status_data["events"][-MAX_EVENTS:]
+    atomic_write(STATUS_MD, render_status(status_data))
+    atomic_write(TEMPO_MD, render_tempo(status_data, tempo_data))
 
 
 # --------------------------------------------------------------------- helpers
 def find(items: list, item_id: str, create: bool = True) -> dict | None:
-    for it in items:
-        if it.get("id") == item_id:
-            return it
+    for item in items:
+        if item.get("id") == item_id:
+            return item
     if not create:
         return None
-    it = {"id": item_id}
-    items.append(it)
-    return it
+    item = {"id": item_id}
+    items.append(item)
+    return item
 
 
-def event(s: dict, who: str, msg: str) -> None:
-    s["events"].append({"at": now(), "who": who, "msg": msg})
+def event(status_data: dict, who: str, msg: str) -> None:
+    status_data["events"].append({"at": now(), "who": who, "msg": msg})
 
 
 def match_step(steps: list, key: str) -> dict | None:
     if key.isdigit() and int(key) < len(steps):
         return steps[int(key)]
-    for st in steps:
-        if st["name"] == key:
-            return st
-    for st in steps:
-        if key.lower() in st["name"].lower():
-            return st
+    for step in steps:
+        if step["name"] == key:
+            return step
+    for step in steps:
+        if key.lower() in step["name"].lower():
+            return step
     return None
 
 
 # ------------------------------------------------------------------- commands
-def cmd_agent(a, s, t):
-    ag = find(s["agents"], a.id)
-    rec = t["agents"].setdefault(a.id, {})
-    is_new = "spawned_at" not in rec
+def cmd_agent(arguments, status_data, tempo_data):
+    agent = find(status_data["agents"], arguments.id)
+    record = tempo_data["agents"].setdefault(arguments.id, {})
+    is_new = "spawned_at" not in record
     if is_new:
-        rec["spawned_at"] = now()
+        record["spawned_at"] = now()
     for field in ("name", "role", "task", "step", "kind"):
-        val = getattr(a, field)
-        if val is not None:
-            ag[field] = val
-    if a.status:
-        if a.status not in AGENT_STATUS:
+        value = getattr(arguments, field)
+        if value is not None:
+            agent[field] = value
+    if arguments.status:
+        if arguments.status not in AGENT_STATUS:
             sys.exit(f"status inválido: {AGENT_STATUS}")
-        prev = ag.get("status")
-        ag["status"] = a.status
-        if a.status in ("done", "killed", "error"):
-            rec["ended_at"] = now()
-            ag["step"] = a.step or ag.get("step")
-        elif prev in ("done", "killed", "error"):
-            rec.pop("ended_at", None)
-        if prev != a.status:
-            event(s, a.id, f"status → {a.status}")
-    ag.setdefault("status", "active")
-    ag["heartbeat"] = now()
-    if a.step:
-        hist = ag.setdefault("step_log", [])
-        if not hist or hist[-1]["step"] != a.step:
-            hist.append({"at": now(), "step": a.step})
-            ag["step_log"] = hist[-20:]
+        previous_status = agent.get("status")
+        agent["status"] = arguments.status
+        if arguments.status in ("done", "killed", "error"):
+            record["ended_at"] = now()
+            agent["step"] = arguments.step or agent.get("step")
+        elif previous_status in ("done", "killed", "error"):
+            record.pop("ended_at", None)
+        if previous_status != arguments.status:
+            event(status_data, arguments.id, f"status → {arguments.status}")
+    agent.setdefault("status", "active")
+    agent["heartbeat"] = now()
+    if arguments.step:
+        step_history = agent.setdefault("step_log", [])
+        if not step_history or step_history[-1]["step"] != arguments.step:
+            step_history.append({"at": now(), "step": arguments.step})
+            agent["step_log"] = step_history[-20:]
     if is_new:
-        event(s, a.id, f"agente criado ({ag.get('name', a.id)})")
+        event(status_data, arguments.id, f"agente criado ({agent.get('name', arguments.id)})")
 
 
-def cmd_task(a, s, t):
-    existente = find(s["tasks"], a.id, create=False)
-    if existente and not a.force:
-        for campo, novo in (("title", a.title), ("epic", a.epic)):
-            if novo is not None and existente.get(campo) and existente[campo] != novo:
-                sys.exit(f"{a.id} já existe com {campo}={existente[campo]!r}; use outro id ou --force")
-    tk = find(s["tasks"], a.id)
-    rec = t["tasks"].setdefault(a.id, {})
+def cmd_task(arguments, status_data, tempo_data):
+    existing_task = find(status_data["tasks"], arguments.id, create=False)
+    if existing_task and not arguments.force:
+        for field, new_value in (("title", arguments.title), ("epic", arguments.epic)):
+            if new_value is not None and existing_task.get(field) and existing_task[field] != new_value:
+                sys.exit(f"{arguments.id} já existe com {field}={existing_task[field]!r}; use outro id ou --force")
+    task = find(status_data["tasks"], arguments.id)
+    record = tempo_data["tasks"].setdefault(arguments.id, {})
     for field in ("title", "epic", "agent", "note", "deliverable"):
-        val = getattr(a, field)
-        if val is not None:
-            tk[field] = val
-    tk.setdefault("status", "todo")
-    tk.setdefault("steps", [])
-    if a.estimate is not None:
-        rec["estimate_min"] = a.estimate
-    for name in a.add_step or []:
-        if not any(st["name"] == name for st in tk["steps"]):
-            tk["steps"].append({"name": name, "done": False})
-    for key in a.step_done or []:
-        st = match_step(tk["steps"], key)
-        if st is None:
-            st = {"name": key, "done": False}
-            tk["steps"].append(st)
-        if not st["done"]:
-            st["done"] = True
-            st["at"] = now()
-            event(s, a.who or tk.get("agent") or "?", f"{a.id} ✓ {st['name']}")
-    if a.step_doing:
-        for st in tk["steps"]:
-            st.pop("doing", None)
-        st = match_step(tk["steps"], a.step_doing)
-        if st is None:
-            st = {"name": a.step_doing, "done": False}
-            tk["steps"].append(st)
-        st["doing"] = True
-    if a.status:
-        if a.status not in TASK_STATUS:
+        value = getattr(arguments, field)
+        if value is not None:
+            task[field] = value
+    task.setdefault("status", "todo")
+    task.setdefault("steps", [])
+    if arguments.estimate is not None:
+        record["estimate_min"] = arguments.estimate
+    for name in arguments.add_step or []:
+        if not any(step["name"] == name for step in task["steps"]):
+            task["steps"].append({"name": name, "done": False})
+    for key in arguments.step_done or []:
+        step = match_step(task["steps"], key)
+        if step is None:
+            step = {"name": key, "done": False}
+            task["steps"].append(step)
+        if not step["done"]:
+            step["done"] = True
+            step["at"] = now()
+            event(status_data, arguments.who or task.get("agent") or "?", f"{arguments.id} ✓ {step['name']}")
+    if arguments.step_doing:
+        for step in task["steps"]:
+            step.pop("doing", None)
+        step = match_step(task["steps"], arguments.step_doing)
+        if step is None:
+            step = {"name": arguments.step_doing, "done": False}
+            task["steps"].append(step)
+        step["doing"] = True
+    if arguments.status:
+        if arguments.status not in TASK_STATUS:
             sys.exit(f"status inválido: {TASK_STATUS}")
-        prev = tk["status"]
-        tk["status"] = a.status
-        if a.status == "doing" and not rec.get("started_at"):
-            rec["started_at"] = now()
-        if a.status in ("done", "cancelled"):
-            rec.setdefault("started_at", now())
-            rec["finished_at"] = now()
-            for st in tk["steps"]:
-                st.pop("doing", None)
-        elif prev in ("done", "cancelled"):
-            rec.pop("finished_at", None)
-        if prev != a.status:
-            event(s, a.who or tk.get("agent") or "?", f"{a.id} {prev} → {a.status}")
+        previous_status = task["status"]
+        task["status"] = arguments.status
+        if arguments.status == "doing" and not record.get("started_at"):
+            record["started_at"] = now()
+        if arguments.status in ("done", "cancelled"):
+            record.setdefault("started_at", now())
+            record["finished_at"] = now()
+            for step in task["steps"]:
+                step.pop("doing", None)
+        elif previous_status in ("done", "cancelled"):
+            record.pop("finished_at", None)
+        if previous_status != arguments.status:
+            event(status_data, arguments.who or task.get("agent") or "?",
+                  f"{arguments.id} {previous_status} → {arguments.status}")
 
 
-def cmd_epic(a, s, t):
-    ep = find(s["epics"], a.id)
+def cmd_epic(arguments, status_data, tempo_data):
+    epic = find(status_data["epics"], arguments.id)
     for field in ("title", "status", "note"):
-        val = getattr(a, field)
-        if val is not None:
-            ep[field] = val
-    if a.priority is not None:
-        ep["priority"] = a.priority
-    ep.setdefault("status", "todo")
+        value = getattr(arguments, field)
+        if value is not None:
+            epic[field] = value
+    if arguments.priority is not None:
+        epic["priority"] = arguments.priority
+    epic.setdefault("status", "todo")
 
 
-def cmd_decision(a, s, t):
-    d = find(s["decisions"], a.id)
-    is_new = "question" not in d
-    if a.question:
-        d["question"] = a.question
-    if a.options:
-        d["options"] = [o.strip() for o in a.options.split("|")]
-    if a.recommendation:
-        d["recommendation"] = a.recommendation
-    if a.blocking:
-        d["blocking"] = True
-    if a.task:
-        d["task"] = a.task
-    if a.answer:
-        d["answer"] = a.answer
-        d["status"] = "answered"
-    if a.status:
-        d["status"] = a.status
-    d.setdefault("status", "pending")
-    d.setdefault("blocking", False)
-    d.setdefault("opened_at", now())
+def cmd_decision(arguments, status_data, tempo_data):
+    decision = find(status_data["decisions"], arguments.id)
+    is_new = "question" not in decision
+    if arguments.question:
+        decision["question"] = arguments.question
+    if arguments.options:
+        decision["options"] = [option.strip() for option in arguments.options.split("|")]
+    if arguments.recommendation:
+        decision["recommendation"] = arguments.recommendation
+    if arguments.blocking:
+        decision["blocking"] = True
+    if arguments.task:
+        decision["task"] = arguments.task
+    if arguments.answer:
+        decision["answer"] = arguments.answer
+        decision["status"] = "answered"
+    if arguments.status:
+        decision["status"] = arguments.status
+    decision.setdefault("status", "pending")
+    decision.setdefault("blocking", False)
+    decision.setdefault("opened_at", now())
     if is_new:
-        event(s, a.who or "orquestrador", f"decisão aberta {a.id}: {d.get('question')}")
+        event(status_data, arguments.who or "orquestrador", f"decisão aberta {arguments.id}: {decision.get('question')}")
 
 
-def cmd_event(a, s, t):
-    event(s, a.who or "orquestrador", a.msg)
+def cmd_event(arguments, status_data, tempo_data):
+    event(status_data, arguments.who or "orquestrador", arguments.msg)
 
 
-def cmd_project(a, s, t):
+def cmd_project(arguments, status_data, tempo_data):
     for field in ("name", "branch", "version", "goal", "repo"):
-        val = getattr(a, field)
-        if val is not None:
-            s["project"][field] = val
-    if a.session_start:
-        s["project"]["session_started_at"] = now()
-    if a.session_deadline:
-        s["project"]["session_deadline"] = a.session_deadline
+        value = getattr(arguments, field)
+        if value is not None:
+            status_data["project"][field] = value
+    if arguments.session_start:
+        status_data["project"]["session_started_at"] = now()
+    if arguments.session_deadline:
+        status_data["project"]["session_deadline"] = arguments.session_deadline
 
 
-def cmd_proxima(a, s, t):
+def cmd_proxima(arguments, status_data, tempo_data):
     """Cartão "Próxima interação do Micael" do painel."""
-    p = s.setdefault("proxima", {})
+    proxima = status_data.setdefault("proxima", {})
     for field in ("texto", "quando", "duracao"):
-        val = getattr(a, field)
-        if val is not None:
-            p[field] = val
-    p["atualizado_em"] = now()
+        value = getattr(arguments, field)
+        if value is not None:
+            proxima[field] = value
+    proxima["atualizado_em"] = now()
 
 
-def cmd_link(a, s, t):
+def cmd_link(arguments, status_data, tempo_data):
     """Botões da caixa "Links" do painel (só http/https). --remover apaga pelo título."""
-    links = s.setdefault("links", [])
-    links[:] = [ln for ln in links if ln.get("titulo") != a.titulo]
-    if a.remover:
+    links = status_data.setdefault("links", [])
+    links[:] = [link for link in links if link.get("titulo") != arguments.titulo]
+    if arguments.remover:
         return
-    if not str(a.url or "").lower().startswith(("http://", "https://")):
+    if not str(arguments.url or "").lower().startswith(("http://", "https://")):
         sys.exit("url precisa começar com http:// ou https://")
-    links.append({"titulo": a.titulo, "url": a.url, "nota": a.nota or "", "desde": now()})
+    links.append({"titulo": arguments.titulo, "url": arguments.url, "nota": arguments.nota or "", "desde": now()})
 
 
-def cmd_show(a, s, t):
-    print(render_status(s).split(BEGIN)[0])
+def cmd_show(arguments, status_data, tempo_data):
+    print(render_status(status_data).split(BEGIN)[0])
 
 
 def build_parser():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = p.add_subparsers(dest="cmd", required=True)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    subparsers = parser.add_subparsers(dest="command", required=True)
 
-    ag = sub.add_parser("agent")
-    ag.add_argument("id")
-    for f in ("name", "role", "status", "task", "step", "kind"):
-        ag.add_argument(f"--{f}")
-    ag.set_defaults(fn=cmd_agent)
+    agent_parser = subparsers.add_parser("agent")
+    agent_parser.add_argument("id")
+    for option_name in ("name", "role", "status", "task", "step", "kind"):
+        agent_parser.add_argument(f"--{option_name}")
+    agent_parser.set_defaults(handler=cmd_agent)
 
-    tk = sub.add_parser("task")
-    tk.add_argument("id")
-    for f in ("title", "epic", "status", "agent", "note", "deliverable", "who"):
-        tk.add_argument(f"--{f}")
-    tk.add_argument("--estimate", type=float, help="minutos estimados")
-    tk.add_argument("--add-step", action="append")
-    tk.add_argument("--step-done", action="append", help="nome, trecho ou índice do step")
-    tk.add_argument("--step-doing", help="marca step em andamento")
-    tk.add_argument("--force", action="store_true", help="permite trocar título/épico de task existente")
-    tk.set_defaults(fn=cmd_task)
+    task_parser = subparsers.add_parser("task")
+    task_parser.add_argument("id")
+    for option_name in ("title", "epic", "status", "agent", "note", "deliverable", "who"):
+        task_parser.add_argument(f"--{option_name}")
+    task_parser.add_argument("--estimate", type=float, help="minutos estimados")
+    task_parser.add_argument("--add-step", action="append")
+    task_parser.add_argument("--step-done", action="append", help="nome, trecho ou índice do step")
+    task_parser.add_argument("--step-doing", help="marca step em andamento")
+    task_parser.add_argument("--force", action="store_true", help="permite trocar título/épico de task existente")
+    task_parser.set_defaults(handler=cmd_task)
 
-    ep = sub.add_parser("epic")
-    ep.add_argument("id")
-    for f in ("title", "status", "note"):
-        ep.add_argument(f"--{f}")
-    ep.add_argument("--priority", type=int)
-    ep.set_defaults(fn=cmd_epic)
+    epic_parser = subparsers.add_parser("epic")
+    epic_parser.add_argument("id")
+    for option_name in ("title", "status", "note"):
+        epic_parser.add_argument(f"--{option_name}")
+    epic_parser.add_argument("--priority", type=int)
+    epic_parser.set_defaults(handler=cmd_epic)
 
-    de = sub.add_parser("decision")
-    de.add_argument("id")
-    for f in ("question", "options", "recommendation", "answer", "status", "task", "who"):
-        de.add_argument(f"--{f}")
-    de.add_argument("--blocking", action="store_true")
-    de.set_defaults(fn=cmd_decision)
+    decision_parser = subparsers.add_parser("decision")
+    decision_parser.add_argument("id")
+    for option_name in ("question", "options", "recommendation", "answer", "status", "task", "who"):
+        decision_parser.add_argument(f"--{option_name}")
+    decision_parser.add_argument("--blocking", action="store_true")
+    decision_parser.set_defaults(handler=cmd_decision)
 
-    ev = sub.add_parser("event")
-    ev.add_argument("msg")
-    ev.add_argument("--who")
-    ev.set_defaults(fn=cmd_event)
+    event_parser = subparsers.add_parser("event")
+    event_parser.add_argument("msg")
+    event_parser.add_argument("--who")
+    event_parser.set_defaults(handler=cmd_event)
 
-    pr = sub.add_parser("project")
-    for f in ("name", "branch", "version", "goal", "repo", "session-deadline"):
-        pr.add_argument(f"--{f}")
-    pr.add_argument("--session-start", action="store_true")
-    pr.set_defaults(fn=cmd_project)
+    project_parser = subparsers.add_parser("project")
+    for option_name in ("name", "branch", "version", "goal", "repo", "session-deadline"):
+        project_parser.add_argument(f"--{option_name}")
+    project_parser.add_argument("--session-start", action="store_true")
+    project_parser.set_defaults(handler=cmd_project)
 
-    px = sub.add_parser("proxima", help="cartão 'Próxima interação do Micael'")
-    for f in ("texto", "quando", "duracao"):
-        px.add_argument(f"--{f}")
-    px.set_defaults(fn=cmd_proxima)
+    proxima_parser = subparsers.add_parser("proxima", help="cartão 'Próxima interação do Micael'")
+    for option_name in ("texto", "quando", "duracao"):
+        proxima_parser.add_argument(f"--{option_name}")
+    proxima_parser.set_defaults(handler=cmd_proxima)
 
-    lk = sub.add_parser("link", help="botão na caixa de Links do painel")
-    lk.add_argument("titulo")
-    lk.add_argument("--url")
-    lk.add_argument("--nota")
-    lk.add_argument("--remover", action="store_true")
-    lk.set_defaults(fn=cmd_link)
+    link_parser = subparsers.add_parser("link", help="botão na caixa de Links do painel")
+    link_parser.add_argument("titulo")
+    link_parser.add_argument("--url")
+    link_parser.add_argument("--nota")
+    link_parser.add_argument("--remover", action="store_true")
+    link_parser.set_defaults(handler=cmd_link)
 
-    sh = sub.add_parser("show")
-    sh.set_defaults(fn=cmd_show)
-    return p
+    show_parser = subparsers.add_parser("show")
+    show_parser.set_defaults(handler=cmd_show)
+    return parser
 
 
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    args = build_parser().parse_args(argv)
+    arguments = build_parser().parse_args(argv)
     with locked():
-        s, t = load()
-        args.fn(args, s, t)
-        if args.cmd != "show":
-            save(s, t)
+        status_data, tempo_data = load()
+        arguments.handler(arguments, status_data, tempo_data)
+        if arguments.command != "show":
+            save(status_data, tempo_data)
 
 
 if __name__ == "__main__":

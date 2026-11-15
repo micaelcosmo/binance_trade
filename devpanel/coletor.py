@@ -35,7 +35,8 @@ DEVPANEL = os.path.join(ROOT, "devpanel")
 SPEC = track.SPEC
 ATIVIDADE = os.path.join(DEVPANEL, "atividade.jsonl")
 PAPEL_DIR = os.environ.get("PAINEL_PAPEL_DIR") or os.path.join(ROOT, "data", "paper")
-PAPEL_PARADO_S = 300   # sem ciclo há mais que isso: processo papel parado
+PAPEL_PARADO_S = 300
+APROVADOR_DIR = os.path.join(ROOT, "data", "aprovador")   # sem ciclo há mais que isso: processo papel parado
 TESTES = os.path.join(DEVPANEL, "testes.json")
 WEBAPP_URL = os.environ.get("PAINEL_WEBAPP_URL", "http://127.0.0.1:5000/")
 SEM_JANELA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -63,15 +64,15 @@ def iso_local(epoch: float) -> str:
 
 
 def epoch_de(iso) -> float | None:
-    d = track.parse_ts(iso)
-    return d.timestamp() if d else None
+    parsed_time = track.parse_ts(iso)
+    return parsed_time.timestamp() if parsed_time else None
 
 
-def seguro(fn):
+def seguro(function):
     try:
-        return fn()
-    except Exception as e:  # o painel nunca cai por causa de uma fonte
-        return {"erro": f"{type(e).__name__}: {str(e)[:120]}"}
+        return function()
+    except Exception as error:  # o painel nunca cai por causa de uma fonte
+        return {"erro": f"{type(error).__name__}: {str(error)[:120]}"}
 
 
 def rel(path: str) -> str:
@@ -81,155 +82,164 @@ def rel(path: str) -> str:
 # ------------------------------------------------------------------ .spec
 def _cabecalho_md(path: str) -> dict:
     """Lê as linhas '- **Chave:** valor' do topo de um ADR/UNIT."""
-    out, titulo = {}, None
-    with open(path, encoding="utf-8") as f:
-        for i, linha in enumerate(f):
-            if i > 25:
+    cabecalho, titulo = {}, None
+    with open(path, encoding="utf-8") as arquivo:
+        for numero_linha, linha in enumerate(arquivo):
+            if numero_linha > 25:
                 break
             if titulo is None and linha.startswith("# "):
                 titulo = linha[2:].strip()
-            m = re.match(r"^-\s+\*\*([^*:]+):\*\*\s*(.+)$", linha.strip())
-            if m:
-                out[m.group(1).strip().lower()] = m.group(2).strip()
-    out["_titulo"] = titulo or os.path.basename(path)
-    return out
+            casamento = re.match(r"^-\s+\*\*([^*:]+):\*\*\s*(.+)$", linha.strip())
+            if casamento:
+                cabecalho[casamento.group(1).strip().lower()] = casamento.group(2).strip()
+    cabecalho["_titulo"] = titulo or os.path.basename(path)
+    return cabecalho
 
 
 def _units_por_epico() -> dict:
     """{E2: ('units/UNIT-010-....md', 'IMPLEMENTED')} a partir dos cabeçalhos das UNITs."""
     mapa = {}
     for path in sorted(glob.glob(os.path.join(SPEC, "units", "UNIT-*.md"))):
-        cab = _cabecalho_md(path)
-        m = re.search(r"\bE(\d+)\b", cab.get("épico", "") or cab.get("epico", ""))
-        if not m:
+        cabecalho = _cabecalho_md(path)
+        casamento_epico = re.search(r"\bE(\d+)\b", cabecalho.get("épico", "") or cabecalho.get("epico", ""))
+        if not casamento_epico:
             continue
-        status = (cab.get("status", "") or "").split()[0].strip("*,.;") if cab.get("status") else ""
-        mapa.setdefault(f"E{m.group(1)}", (rel(path), status.upper() or None))
+        status = ((cabecalho.get("status", "") or "").split()[0].strip("*,.;")
+                  if cabecalho.get("status") else "")
+        mapa.setdefault(f"E{casamento_epico.group(1)}", (rel(path), status.upper() or None))
     return mapa
 
 
 def _unit_specs() -> list:
     """Todas as UNITs de .spec/units/ com status, épico e prioridade (tile e card "UNITs")."""
-    out = []
+    specs = []
     for path in sorted(glob.glob(os.path.join(SPEC, "units", "UNIT-*.md"))):
-        cab = _cabecalho_md(path)
-        bruto = cab.get("status", "") or ""
+        cabecalho = _cabecalho_md(path)
+        bruto = cabecalho.get("status", "") or ""
         palavra = bruto.split()[0].strip("*,.;") if bruto else ""
         detalhe = bruto[len(palavra):].strip(" —-()") if palavra else ""
-        epico = re.search(r"\bE\d+\b", cab.get("épico", "") or cab.get("epico", "") or "")
-        out.append({
-            "id": os.path.basename(path)[:8], "titulo": re.sub(r"^UNIT-\d+\s*[·—:-]\s*", "", cab["_titulo"]),
+        casamento_epico = re.search(r"\bE\d+\b", cabecalho.get("épico", "") or cabecalho.get("epico", "") or "")
+        specs.append({
+            "id": os.path.basename(path)[:8], "titulo": re.sub(r"^UNIT-\d+\s*[·—:-]\s*", "", cabecalho["_titulo"]),
             "status": palavra.upper() or "SEM STATUS", "detalhe": detalhe[:200] or None,
-            "epico": epico.group(0) if epico else None, "arquivo": rel(path),
+            "epico": casamento_epico.group(0) if casamento_epico else None, "arquivo": rel(path),
         })
-    return out
+    return specs
 
 
 def _adrs() -> list:
     adrs = []
     for path in sorted(glob.glob(os.path.join(SPEC, "adr", "ADR-*.md"))):
-        cab = _cabecalho_md(path)
-        bruto = (cab.get("status", "") or "").split()
-        st = bruto[0].strip("*,.;").lower() if bruto else "proposed"
-        titulo = re.sub(r"^ADR-\d+\s*[—·:-]\s*", "", cab["_titulo"])
-        data = re.search(r"\d{4}-\d{2}-\d{2}", cab.get("data", "") or cab.get("status", ""))
+        cabecalho = _cabecalho_md(path)
+        palavras_status = (cabecalho.get("status", "") or "").split()
+        status_adr = palavras_status[0].strip("*,.;").lower() if palavras_status else "proposed"
+        titulo = re.sub(r"^ADR-\d+\s*[—·:-]\s*", "", cabecalho["_titulo"])
+        casamento_data = re.search(r"\d{4}-\d{2}-\d{2}", cabecalho.get("data", "") or cabecalho.get("status", ""))
         adrs.append({
-            "id": os.path.basename(path)[:8], "titulo": titulo, "status": ADR_STATUS.get(st, st),
-            "arquivo": rel(path), "data": data.group(0) if data else None, "afeta": [], "resumo": None,
+            "id": os.path.basename(path)[:8], "titulo": titulo, "status": ADR_STATUS.get(status_adr, status_adr),
+            "arquivo": rel(path), "data": casamento_data.group(0) if casamento_data else None,
+            "afeta": [], "resumo": None,
         })
     return adrs
 
 
 def coletar_spec() -> dict:
-    s, t = track.load()
-    unit_de = _units_por_epico()
-    fases = [{"id": e["id"], "titulo": e.get("title", e["id"]), "objetivo": e.get("note")}
-             for e in sorted(s["epics"], key=lambda e: (e.get("priority", 9), e["id"]))]
+    dados_status, dados_tempo = track.load()
+    unit_do_epico = _units_por_epico()
+    fases = [{"id": epico["id"], "titulo": epico.get("title", epico["id"]), "objetivo": epico.get("note")}
+             for epico in sorted(dados_status["epics"],
+                                 key=lambda epico_ordem: (epico_ordem.get("priority", 9), epico_ordem["id"]))]
     units = []
-    for tk in s["tasks"]:
-        rec = t["tasks"].get(tk["id"], {})
-        steps = tk.get("steps", [])
-        feitos = sum(1 for x in steps if x.get("done"))
-        doing = next((x["name"] for x in steps if x.get("doing") and not x.get("done")), None)
-        spec_path, spec_st = unit_de.get(tk.get("epic"), (None, None))
-        est = rec.get("estimate_min")
-        nota = tk.get("note") or ""
+    for task in dados_status["tasks"]:
+        registro = dados_tempo["tasks"].get(task["id"], {})
+        steps = task.get("steps", [])
+        feitos = sum(1 for step in steps if step.get("done"))
+        step_atual = next((step["name"] for step in steps if step.get("doing") and not step.get("done")), None)
+        spec_path, spec_status = unit_do_epico.get(task.get("epic"), (None, None))
+        estimativa = registro.get("estimate_min")
+        nota = task.get("note") or ""
         if steps:
-            nota = (f"steps {feitos}/{len(steps)}" + (f" · agora: {doing}" if doing else "")
+            nota = (f"steps {feitos}/{len(steps)}" + (f" · agora: {step_atual}" if step_atual else "")
                     + (f" · {nota}" if nota else ""))
         units.append({
-            "id": tk["id"], "titulo": tk.get("title", tk["id"]), "fase": tk.get("epic"),
-            "estado": TASK_ESTADO.get(tk.get("status"), "pendente"), "quem": tk.get("agent"),
-            "spec": spec_path, "specStatus": spec_st,
-            "previsto": f"{int(est)} min" if est else None, "depends_on": [],
-            "arquivos": [tk["deliverable"]] if tk.get("deliverable") else [], "nota": nota,
-            "entregue_em": (rec.get("finished_at") or "")[:10] or None,
-            "steps": [{"nome": x["name"], "feito": bool(x.get("done")), "agora": bool(x.get("doing"))} for x in steps],
-            "gastoMin": track.minutes_between(rec["started_at"], rec.get("finished_at")) if rec.get("started_at") else None,
+            "id": task["id"], "titulo": task.get("title", task["id"]), "fase": task.get("epic"),
+            "estado": TASK_ESTADO.get(task.get("status"), "pendente"), "quem": task.get("agent"),
+            "spec": spec_path, "specStatus": spec_status,
+            "previsto": f"{int(estimativa)} min" if estimativa else None, "depends_on": [],
+            "arquivos": [task["deliverable"]] if task.get("deliverable") else [], "nota": nota,
+            "entregue_em": (registro.get("finished_at") or "")[:10] or None,
+            "steps": [{"nome": step["name"], "feito": bool(step.get("done")), "agora": bool(step.get("doing"))}
+                      for step in steps],
+            "gastoMin": (track.minutes_between(registro["started_at"], registro.get("finished_at"))
+                         if registro.get("started_at") else None),
         })
     agentes = []
-    for a in s["agents"]:
-        rec = t["agents"].get(a["id"], {})
-        cuida = [u["id"] for u in units if u.get("quem") == a["id"]]
+    for agente in dados_status["agents"]:
+        registro = dados_tempo["agents"].get(agente["id"], {})
+        cuida_de = [unit["id"] for unit in units if unit.get("quem") == agente["id"]]
         agentes.append({
-            "id": a["id"], "papel": a.get("role") or a.get("name"),
-            "fixo": a.get("kind") == "orchestrator", "paralelo": a.get("kind") != "orchestrator",
-            "estado": AGENTE_ESTADO.get(a.get("status"), "previsto"), "cuida_de": cuida,
-            "desde": (rec.get("spawned_at") or "")[:16].replace("T", " ") or None,
-            "nota": (f"{a.get('task')}: {a['step']}" if a.get("step") else None),
+            "id": agente["id"], "papel": agente.get("role") or agente.get("name"),
+            "fixo": agente.get("kind") == "orchestrator", "paralelo": agente.get("kind") != "orchestrator",
+            "estado": AGENTE_ESTADO.get(agente.get("status"), "previsto"), "cuida_de": cuida_de,
+            "desde": (registro.get("spawned_at") or "")[:16].replace("T", " ") or None,
+            "nota": (f"{agente.get('task')}: {agente['step']}" if agente.get("step") else None),
         })
     # orquestrador primeiro (a raia de agentes liga a partir dele)
-    agentes.sort(key=lambda a: 0 if a["id"] == "orquestrador" else 1)
-    pendencias = [{"id": d["id"], "texto": d.get("question"), "quem": "Micael",
-                   "estado": "fechada" if d.get("status") == "answered" else "aberta",
-                   "recomendacao": d.get("recommendation"), "bloqueante": bool(d.get("blocking")),
-                   "opcoes": d.get("options") or []}
-                  for d in s["decisions"]]
+    agentes.sort(key=lambda agente_ordem: 0 if agente_ordem["id"] == "orquestrador" else 1)
+    pendencias = [{"id": decisao["id"], "texto": decisao.get("question"), "quem": "Micael",
+                   "estado": "fechada" if decisao.get("status") == "answered" else "aberta",
+                   "recomendacao": decisao.get("recommendation"), "bloqueante": bool(decisao.get("blocking")),
+                   "opcoes": decisao.get("options") or []}
+                  for decisao in dados_status["decisions"]]
     # UNITs sem task viram uma faixa própria no fluxo (cor pelo status da spec);
     # ficam fora do progresso e da tabela, que contam só tasks
     specs = _unit_specs()
-    epicos_com_task = {u["fase"] for u in units}
+    epicos_com_task = {unit["fase"] for unit in units}
     backlog = [{
-        "id": sp["id"], "titulo": sp["titulo"], "fase": "UN", "kind": "spec",
-        "estado": SPEC_ESTADO.get(sp["status"], "pendente"), "quem": sp.get("epico") or "sem épico",
-        "spec": sp["arquivo"], "specStatus": sp["status"], "previsto": None, "depends_on": [], "arquivos": [],
-        "nota": sp.get("detalhe"), "entregue_em": None, "steps": [], "gastoMin": None,
-    } for sp in specs if sp.get("epico") not in epicos_com_task]
+        "id": spec["id"], "titulo": spec["titulo"], "fase": "UN", "kind": "spec",
+        "estado": SPEC_ESTADO.get(spec["status"], "pendente"), "quem": spec.get("epico") or "sem épico",
+        "spec": spec["arquivo"], "specStatus": spec["status"], "previsto": None, "depends_on": [], "arquivos": [],
+        "nota": spec.get("detalhe"), "entregue_em": None, "steps": [], "gastoMin": None,
+    } for spec in specs if spec.get("epico") not in epicos_com_task]
     backlog_fase = {"id": "UN", "titulo": "UNITs sem task", "objetivo": "specs anteriores e backlog; cor = status da spec"}
-    links = [ln for ln in s.get("links", []) if str(ln.get("url", "")).lower().startswith(("http://", "https://"))]
-    p = s["project"]
-    mtime = os.path.getmtime(track.STATUS_MD)
+    links = [link for link in dados_status.get("links", [])
+             if str(link.get("url", "")).lower().startswith(("http://", "https://"))]
+    projeto = dados_status["project"]
+    status_mtime = os.path.getmtime(track.STATUS_MD)
     arch_mtime = os.path.getmtime(os.path.join(SPEC, "arch.yaml"))
     return {
-        "projeto": {"nome": p.get("name", "binance_trade"), "branch": p.get("branch"), "versao": p.get("version"),
-                    "atualizado": (s.get("updated_at") or "")[:10], "objetivo": p.get("goal"),
-                    "sessaoInicio": p.get("session_started_at"), "sessaoPrazo": p.get("session_deadline")},
-        "proximaInteracao": s.get("proxima") or {},
+        "projeto": {"nome": projeto.get("name", "binance_trade"), "branch": projeto.get("branch"),
+                    "versao": projeto.get("version"), "atualizado": (dados_status.get("updated_at") or "")[:10],
+                    "objetivo": projeto.get("goal"), "sessaoInicio": projeto.get("session_started_at"),
+                    "sessaoPrazo": projeto.get("session_deadline")},
+        "proximaInteracao": dados_status.get("proxima") or {},
         "fases": fases, "units": units, "unitSpecs": specs, "backlog": backlog, "backlogFase": backlog_fase,
         "adrs": _adrs(), "agentes": agentes, "pendencias": pendencias,
-        "links": links[:20], "linksRecusados": len(s.get("links", [])) - len(links),
-        "statusMtimeEpoch": round(mtime, 3), "archMtimeEpoch": round(arch_mtime, 3), "archIso": iso_local(arch_mtime),
-        "tempo": t.get("totals", {}),
+        "links": links[:20], "linksRecusados": len(dados_status.get("links", [])) - len(links),
+        "statusMtimeEpoch": round(status_mtime, 3), "archMtimeEpoch": round(arch_mtime, 3),
+        "archIso": iso_local(arch_mtime),
+        "tempo": dados_tempo.get("totals", {}),
     }
 
 
 # ------------------------------------------------------------------ git / disco
 def _git(*args) -> str:
-    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-                       timeout=8, creationflags=SEM_JANELA)
-    if r.returncode != 0:
-        raise RuntimeError(r.stderr.strip()[:100] or f"git {args[0]} falhou")
-    return r.stdout.strip()
+    resultado = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                               timeout=8, creationflags=SEM_JANELA)
+    if resultado.returncode != 0:
+        raise RuntimeError(resultado.stderr.strip()[:100] or f"git {args[0]} falhou")
+    return resultado.stdout.strip()
 
 
 def coletar_git() -> dict:
-    h, assunto, quando = _git("log", "-1", "--pretty=format:%h%x1f%s%x1f%cI").split("\x1f")
+    hash_commit, assunto, quando = _git("log", "-1", "--pretty=format:%h%x1f%s%x1f%cI").split("\x1f")
     try:
         upstream = _git("rev-parse", "--abbrev-ref", "@{u}")
-        behind, ahead = (int(x) for x in _git("rev-list", "--left-right", "--count", "@{u}...HEAD").split())
+        behind, ahead = (int(contagem) for contagem in
+                         _git("rev-list", "--left-right", "--count", "@{u}...HEAD").split())
     except RuntimeError:
         upstream, ahead, behind = None, 0, 0
-    linhas = [ln for ln in _git("status", "--porcelain").splitlines() if ln.strip()]
+    linhas = [linha for linha in _git("status", "--porcelain").splitlines() if linha.strip()]
     try:
         tag = _git("describe", "--tags", "--abbrev=0")
     except RuntimeError:
@@ -240,23 +250,23 @@ def coletar_git() -> dict:
         descricao = None
     return {
         "branch": _git("rev-parse", "--abbrev-ref", "HEAD"),
-        "commit": {"hash": h, "assunto": assunto, "quando": quando},
+        "commit": {"hash": hash_commit, "assunto": assunto, "quando": quando},
         "upstream": upstream, "ahead": ahead, "behind": behind,
-        "modificados": sum(1 for ln in linhas if not ln.startswith("??")),
-        "naoVersionados": sum(1 for ln in linhas if ln.startswith("??")),
+        "modificados": sum(1 for linha in linhas if not linha.startswith("??")),
+        "naoVersionados": sum(1 for linha in linhas if linha.startswith("??")),
         "tag": tag, "descricao": descricao,
     }
 
 
 def coletar_disco() -> dict:
-    out = {}
+    discos = {}
     for letra in ("C", "D"):
         try:
-            u = shutil.disk_usage(f"{letra}:\\")
-            out[letra] = {"livreGB": round(u.free / 1e9, 1), "totalGB": round(u.total / 1e9, 1)}
-        except OSError as e:
-            out[letra] = {"erro": str(e)[:60]}
-    return out
+            uso = shutil.disk_usage(f"{letra}:\\")
+            discos[letra] = {"livreGB": round(uso.free / 1e9, 1), "totalGB": round(uso.total / 1e9, 1)}
+        except OSError as erro:
+            discos[letra] = {"erro": str(erro)[:60]}
+    return discos
 
 
 # ------------------------------------------------------------------ bot
@@ -264,79 +274,79 @@ def _ler_json(nome: str):
     path = os.path.join(ROOT, nome)
     if not os.path.exists(path):
         return None, None
-    with open(path, encoding="utf-8") as f:
-        return json.load(f), os.path.getmtime(path)
+    with open(path, encoding="utf-8") as arquivo:
+        return json.load(arquivo), os.path.getmtime(path)
 
 
 def coletar_bot() -> dict:
-    out = {}
-    t0 = time.perf_counter()
+    bot = {}
+    inicio = time.perf_counter()
     try:
-        with urllib.request.urlopen(WEBAPP_URL, timeout=1.0) as r:
-            out["web"] = {"ok": 200 <= r.status < 400, "codigo": r.status,
-                          "ms": round((time.perf_counter() - t0) * 1000)}
-    except urllib.error.HTTPError as e:
-        out["web"] = {"erro": f"HTTP {e.code}", "ms": round((time.perf_counter() - t0) * 1000)}
-    except (TimeoutError, OSError) as e:
-        motivo = "tempo esgotado" if "timed out" in str(e).lower() else "sem resposta"
-        out["web"] = {"erro": motivo, "ms": round((time.perf_counter() - t0) * 1000)}
-    st, mt = _ler_json("bot_status.json")
-    if st is None:
-        out["motor"] = {"existe": False}
+        with urllib.request.urlopen(WEBAPP_URL, timeout=1.0) as resposta:
+            bot["web"] = {"ok": 200 <= resposta.status < 400, "codigo": resposta.status,
+                          "ms": round((time.perf_counter() - inicio) * 1000)}
+    except urllib.error.HTTPError as erro:
+        bot["web"] = {"erro": f"HTTP {erro.code}", "ms": round((time.perf_counter() - inicio) * 1000)}
+    except (TimeoutError, OSError) as erro:
+        motivo = "tempo esgotado" if "timed out" in str(erro).lower() else "sem resposta"
+        bot["web"] = {"erro": motivo, "ms": round((time.perf_counter() - inicio) * 1000)}
+    status_motor, mtime_status = _ler_json("bot_status.json")
+    if status_motor is None:
+        bot["motor"] = {"existe": False}
     else:
-        hb = st.get("last_heartbeat_ts")
-        hb = float(hb) if isinstance(hb, (int, float)) else mt
-        out["motor"] = {
-            "existe": True, "heartbeatEpoch": hb, "parado": (time.time() - hb) > MOTOR_PARADO_S,
-            "desligado": (time.time() - hb) > MOTOR_DESLIGADO_S,
-            "status": str(st.get("status") or "")[:80], "moeda": st.get("coin"),
-            "tradesHoje": st.get("daily_trades"), "maxTrades": st.get("max_daily_trades"),
-            "ganhos": st.get("trades_won"), "perdas": st.get("trades_lost"),
+        heartbeat = status_motor.get("last_heartbeat_ts")
+        heartbeat = float(heartbeat) if isinstance(heartbeat, (int, float)) else mtime_status
+        bot["motor"] = {
+            "existe": True, "heartbeatEpoch": heartbeat, "parado": (time.time() - heartbeat) > MOTOR_PARADO_S,
+            "desligado": (time.time() - heartbeat) > MOTOR_DESLIGADO_S,
+            "status": str(status_motor.get("status") or "")[:80], "moeda": status_motor.get("coin"),
+            "tradesHoje": status_motor.get("daily_trades"), "maxTrades": status_motor.get("max_daily_trades"),
+            "ganhos": status_motor.get("trades_won"), "perdas": status_motor.get("trades_lost"),
         }
-    pg, _ = _ler_json("profit_gain_state.json")
-    if pg is not None:
-        out["estado"] = {"dia": pg.get("current_date"), "lucroDiaPct": pg.get("daily_profit_pct"),
-                         "emOperacao": bool(pg.get("active_altcoin_quantity"))}
-    return out
+    estado_lucro, _mtime_lucro = _ler_json("profit_gain_state.json")
+    if estado_lucro is not None:
+        bot["estado"] = {"dia": estado_lucro.get("current_date"), "lucroDiaPct": estado_lucro.get("daily_profit_pct"),
+                         "emOperacao": bool(estado_lucro.get("active_altcoin_quantity"))}
+    return bot
 
 
 # ------------------------------------------------------------------ testes e simulações
 def coletar_testes() -> dict:
-    out = {"existe": False}
+    testes = {"existe": False}
     if os.path.exists(TESTES):
-        with open(TESTES, encoding="utf-8") as f:
-            out = json.load(f)
-        out["existe"] = True
-    sims = []
+        with open(TESTES, encoding="utf-8") as arquivo:
+            testes = json.load(arquivo)
+        testes["existe"] = True
+    simulacoes = []
     for path in sorted(glob.glob(os.path.join(ROOT, "simulation", "reports", "sim-*.md"))):
-        cab = _cabecalho_md(path)
-        sims.append({"arquivo": os.path.relpath(path, ROOT).replace("\\", "/"),
-                     "titulo": re.sub(r"^sim-\d+\s*[—·-]\s*", "", cab["_titulo"])[:120],
-                     "quandoEpoch": os.path.getmtime(path)})
-    out["simulacoes"] = sims
-    return out
+        cabecalho = _cabecalho_md(path)
+        simulacoes.append({"arquivo": os.path.relpath(path, ROOT).replace("\\", "/"),
+                           "titulo": re.sub(r"^sim-\d+\s*[—·-]\s*", "", cabecalho["_titulo"])[:120],
+                           "quandoEpoch": os.path.getmtime(path)})
+    testes["simulacoes"] = simulacoes
+    return testes
 
 
 # ------------------------------------------------------------------ atividade (hook)
 def _ler_eventos() -> list:
     if not os.path.exists(ATIVIDADE):
         return []
-    with open(ATIVIDADE, "rb") as f:
-        f.seek(0, 2)
-        tam = f.tell()
-        f.seek(max(0, tam - ATIVIDADE_BYTES))
-        bruto = f.read().decode("utf-8", "replace").splitlines()
-    if tam > ATIVIDADE_BYTES:
-        bruto = bruto[1:]
+    with open(ATIVIDADE, "rb") as arquivo:
+        arquivo.seek(0, 2)
+        tamanho = arquivo.tell()
+        arquivo.seek(max(0, tamanho - ATIVIDADE_BYTES))
+        linhas_brutas = arquivo.read().decode("utf-8", "replace").splitlines()
+    if tamanho > ATIVIDADE_BYTES:
+        linhas_brutas = linhas_brutas[1:]
     eventos = []
-    for linha in bruto:
+    for linha in linhas_brutas:
         try:
-            ev = json.loads(linha)
+            evento = json.loads(linha)
         except ValueError:
             continue
-        if isinstance(ev, dict):
-            ev["epoch"] = epoch_de(ev.get("hora"))
-            eventos.append(ev)
+        if isinstance(evento, dict):
+            evento["epoch"] = epoch_de(evento.get("hora"))
+            eventos.append(evento)
     return eventos
 
 
@@ -344,158 +354,343 @@ def _eventos_do_tracker() -> list:
     """Eventos do STATUS.md (track.py) no formato do feed, mais um "Stop" sintético quando o
     orquestrador está marcado como aguardando. Assim o "Agora" reflete o trabalho real mesmo
     sem o hook do Claude Code ligado."""
-    s, _ = track.load()
-    out = []
-    for ev in s["events"][-ATIVIDADE_N:]:
-        who = ev.get("who") or "orquestrador"
+    dados_status, _dados_tempo = track.load()
+    feed = []
+    for evento in dados_status["events"][-ATIVIDADE_N:]:
+        who = evento.get("who") or "orquestrador"
         if who == "micael":
             continue
-        out.append({"hora": ev.get("at"), "evento": "Track", "ferramenta": "track", "descricao": ev.get("msg"),
-                    "agente": "" if who == "orquestrador" else who, "epoch": epoch_de(ev.get("at"))})
-    orq = next((a for a in s["agents"] if a["id"] == "orquestrador"), None)
-    if orq and orq.get("status") in ("waiting", "idle") and orq.get("heartbeat"):
-        out.append({"hora": orq["heartbeat"], "evento": "Stop", "ferramenta": "", "descricao": orq.get("step") or "",
-                    "agente": "", "epoch": epoch_de(orq["heartbeat"])})
-    return out
+        feed.append({"hora": evento.get("at"), "evento": "Track", "ferramenta": "track",
+                     "descricao": evento.get("msg"), "agente": "" if who == "orquestrador" else who,
+                     "epoch": epoch_de(evento.get("at"))})
+    orquestrador = next((agente for agente in dados_status["agents"] if agente["id"] == "orquestrador"), None)
+    if orquestrador and orquestrador.get("status") in ("waiting", "idle") and orquestrador.get("heartbeat"):
+        feed.append({"hora": orquestrador["heartbeat"], "evento": "Stop", "ferramenta": "",
+                     "descricao": orquestrador.get("step") or "", "agente": "",
+                     "epoch": epoch_de(orquestrador["heartbeat"])})
+    return feed
 
 
 def coletar_atividade() -> list:
-    evs = [e for e in _ler_eventos() if e.get("evento") != "PostToolUse"] + _eventos_do_tracker()
-    evs = [e for e in evs if e.get("epoch") is not None]
-    evs.sort(key=lambda e: e["epoch"])
+    eventos = ([evento for evento in _ler_eventos() if evento.get("evento") != "PostToolUse"]
+               + _eventos_do_tracker())
+    eventos = [evento for evento in eventos if evento.get("epoch") is not None]
+    eventos.sort(key=lambda evento: evento["epoch"])
     campos = ("hora", "evento", "ferramenta", "descricao", "agente", "epoch")
-    return [{k: e.get(k) for k in campos} for e in evs[-ATIVIDADE_N:]]
+    return [{campo: evento.get(campo) for campo in campos} for evento in eventos[-ATIVIDADE_N:]]
 
 
 def coletar_rodando(agora=None) -> list:
     agora = agora or time.time()
-    evs = _ler_eventos()
-    fins = {}
-    for e in evs:
-        if e.get("evento") == "PostToolUse" and e.get("id"):
-            fins[e["id"]] = e
+    eventos = _ler_eventos()
+    fim_por_id = {}
+    for evento in eventos:
+        if evento.get("evento") == "PostToolUse" and evento.get("id"):
+            fim_por_id[evento["id"]] = evento
     rodando = []
-    for i, ini in enumerate(evs):
-        if ini.get("evento") != "PreToolUse" or not ini.get("id") or ini.get("epoch") is None:
+    for indice, inicio in enumerate(eventos):
+        if inicio.get("evento") != "PreToolUse" or not inicio.get("id") or inicio.get("epoch") is None:
             continue
-        fim = fins.get(ini["id"])
+        fim = fim_por_id.get(inicio["id"])
         fundo = bool(fim and fim.get("fundo"))
         if fim and not fundo:
             continue
-        idade = agora - ini["epoch"]
+        idade = agora - inicio["epoch"]
         if idade > (LIMITE_SEGUNDO_PLANO_S if fundo else LIMITE_PRIMEIRO_PLANO_S):
             continue
         if not fundo and any(
-            e.get("agente", "") == ini.get("agente", "") and e.get("evento") in EVENTOS_QUE_FECHAM
-            and (e.get("epoch") or 0) - ini["epoch"] > FOLGA_DA_MESMA_LEVA_S for e in evs[i + 1:]
+            posterior.get("agente", "") == inicio.get("agente", "") and posterior.get("evento") in EVENTOS_QUE_FECHAM
+            and (posterior.get("epoch") or 0) - inicio["epoch"] > FOLGA_DA_MESMA_LEVA_S
+            for posterior in eventos[indice + 1:]
         ):
             continue
-        rodando.append({"descricao": ini.get("descricao"), "ferramenta": ini.get("ferramenta"),
-                        "agente": ini.get("agente", ""), "desde": ini.get("hora"), "desdeEpoch": ini["epoch"],
-                        "fundo": fundo})
+        rodando.append({"descricao": inicio.get("descricao"), "ferramenta": inicio.get("ferramenta"),
+                        "agente": inicio.get("agente", ""), "desde": inicio.get("hora"),
+                        "desdeEpoch": inicio["epoch"], "fundo": fundo})
     return rodando
 
 
 def coletar_tarefa():
     """Tarefa atual: a mais recente entre o evento "Tarefa" do hook e a task do orquestrador no STATUS."""
     hook = None
-    for e in reversed(_ler_eventos()):
-        if e.get("evento") == "Tarefa":
-            hook = {"descricao": e.get("descricao"), "desde": e.get("hora"), "desdeEpoch": e.get("epoch")}
+    for evento in reversed(_ler_eventos()):
+        if evento.get("evento") == "Tarefa":
+            hook = {"descricao": evento.get("descricao"), "desde": evento.get("hora"),
+                    "desdeEpoch": evento.get("epoch")}
             break
-    s, t = track.load()
-    orq = next((a for a in s["agents"] if a["id"] == "orquestrador"), None)
-    tk = next((x for x in s["tasks"] if orq and x["id"] == orq.get("task")), None)
+    dados_status, dados_tempo = track.load()
+    orquestrador = next((agente for agente in dados_status["agents"] if agente["id"] == "orquestrador"), None)
+    task = next((candidata for candidata in dados_status["tasks"]
+                 if orquestrador and candidata["id"] == orquestrador.get("task")), None)
     status = None
-    if tk and tk.get("status") not in ("done", "cancelled"):
-        ini = t["tasks"].get(tk["id"], {}).get("started_at") or orq.get("heartbeat")
-        status = {"descricao": f"{tk['id']} · {tk.get('title')}", "desde": ini, "desdeEpoch": epoch_de(ini)}
-    if orq and not status and orq.get("status") in ("waiting", "idle"):
+    if task and task.get("status") not in ("done", "cancelled"):
+        inicio = dados_tempo["tasks"].get(task["id"], {}).get("started_at") or orquestrador.get("heartbeat")
+        status = {"descricao": f"{task['id']} · {task.get('title')}", "desde": inicio, "desdeEpoch": epoch_de(inicio)}
+    if orquestrador and not status and orquestrador.get("status") in ("waiting", "idle"):
         # terminou a vez: tarefa do hook só vale se for mais nova que o último sinal do orquestrador
-        hb = epoch_de(orq.get("heartbeat"))
-        if hook and hb and (hook.get("desdeEpoch") or 0) < hb:
+        heartbeat = epoch_de(orquestrador.get("heartbeat"))
+        if hook and heartbeat and (hook.get("desdeEpoch") or 0) < heartbeat:
             hook = None
-    candidatos = [c for c in (hook, status) if c and c.get("desdeEpoch")]
-    return max(candidatos, key=lambda c: c["desdeEpoch"]) if candidatos else None
+    candidatos = [candidato for candidato in (hook, status) if candidato and candidato.get("desdeEpoch")]
+    return max(candidatos, key=lambda candidato: candidato["desdeEpoch"]) if candidatos else None
 
 
 # ------------------------------------------------------------------ montagem
 # ------------------------------------------------------------------ modo papel (UNIT-013)
-def _ler_jsonl_fim(path: str, n: int, max_bytes: int = 512 * 1024) -> list:
+def _ler_jsonl_fim(path: str, quantidade: int, max_bytes: int = 512 * 1024) -> list:
     if not os.path.exists(path):
         return []
-    with open(path, "rb") as f:
-        f.seek(0, 2)
-        tam = f.tell()
-        f.seek(max(0, tam - max_bytes))
-        linhas = f.read().decode("utf-8", "replace").splitlines()
-    if tam > max_bytes:
+    with open(path, "rb") as arquivo:
+        arquivo.seek(0, 2)
+        tamanho = arquivo.tell()
+        arquivo.seek(max(0, tamanho - max_bytes))
+        linhas = arquivo.read().decode("utf-8", "replace").splitlines()
+    if tamanho > max_bytes:
         linhas = linhas[1:]
-    out = []
-    for ln in linhas[-n:]:
+    registros = []
+    for linha in linhas[-quantidade:]:
         try:
-            v = json.loads(ln)
+            registro = json.loads(linha)
         except ValueError:
             continue
-        if isinstance(v, dict):
-            out.append(v)
-    return out
+        if isinstance(registro, dict):
+            registros.append(registro)
+    return registros
 
 
-def _estado_papel() -> dict | None:
-    path = os.path.join(PAPEL_DIR, "estado.json")
+def _estado_papel(pasta: str | None = None) -> dict | None:
+    path = os.path.join(pasta or PAPEL_DIR, "estado.json")
     if not os.path.exists(path):
         return None
-    with open(path, encoding="utf-8") as f:
-        est = json.load(f)
-    hb = est.get("heartbeatEpoch")
-    est["parado"] = not isinstance(hb, (int, float)) or (time.time() - hb) > PAPEL_PARADO_S
-    return est
+    with open(path, encoding="utf-8") as arquivo:
+        estado = json.load(arquivo)
+    heartbeat = estado.get("heartbeatEpoch")
+    estado["parado"] = not isinstance(heartbeat, (int, float)) or (time.time() - heartbeat) > PAPEL_PARADO_S
+    return estado
 
 
 def coletar_papel() -> dict:
     """Resumo do modo papel para o painel principal (card)."""
-    est = _estado_papel()
-    if est is None:
+    estado = _estado_papel()
+    if estado is None:
         return {"existe": False}
-    resumo = {k: est.get(k) for k in ("ia", "iniciadoEm", "atualizadoEm", "heartbeatEpoch", "saldoInicialUSDT",
-                                       "usdt", "equity", "pnlPct", "trades", "ganhos", "perdas", "ciclos",
-                                       "posicao", "ultimoScan", "funil", "parado")}
+    resumo = {campo: estado.get(campo) for campo in (
+        "ia", "iniciadoEm", "atualizadoEm", "heartbeatEpoch", "saldoInicialUSDT", "usdt", "equity", "pnlPct",
+        "trades", "ganhos", "perdas", "ciclos", "posicao", "ultimoScan", "funil", "parado")}
     resumo["existe"] = True
-    resumo["equityRecente"] = [e.get("equity") for e in _ler_jsonl_fim(os.path.join(PAPEL_DIR, "equity.jsonl"), 120)]
+    resumo["equityRecente"] = [ponto.get("equity")
+                               for ponto in _ler_jsonl_fim(os.path.join(PAPEL_DIR, "equity.jsonl"), 120)]
     return resumo
 
 
-def _trades_papel() -> list:
+def _trades_papel(pasta: str | None = None) -> list:
     """Compras e vendas do diário inteiro (o feed de eventos só traz o fim; os trades precisam do todo)."""
-    path = os.path.join(PAPEL_DIR, "eventos.jsonl")
+    path = os.path.join(pasta or PAPEL_DIR, "eventos.jsonl")
     if not os.path.exists(path):
         return []
-    out = []
-    with open(path, encoding="utf-8", errors="replace") as f:
-        for ln in f:
-            if '"compra"' not in ln and '"venda"' not in ln:
+    trades = []
+    with open(path, encoding="utf-8", errors="replace") as arquivo:
+        for linha in arquivo:
+            if '"compra"' not in linha and '"venda"' not in linha:
                 continue
             try:
-                ev = json.loads(ln)
+                evento = json.loads(linha)
             except ValueError:
                 continue
-            if isinstance(ev, dict) and ev.get("tipo") in ("compra", "venda"):
-                out.append(ev)
-    return out[-400:]
+            if isinstance(evento, dict) and evento.get("tipo") in ("compra", "venda"):
+                trades.append(evento)
+    return trades[-400:]
 
 
-def papel_completo() -> dict:
-    """Tudo o que a view /papel desenha: estado, eventos, curva de patrimônio e preços da posição."""
+def _historico_aprovador(quantidade: int = 200) -> list:
+    return list(reversed(_ler_jsonl_fim(os.path.join(APROVADOR_DIR, "historico.jsonl"), quantidade)))
+
+
+def _pasta_aprovador_atual() -> str | None:
+    marca = os.path.join(APROVADOR_DIR, "atual.txt")
+    if not os.path.exists(marca):
+        return None
+    id_execucao = open(marca, encoding="utf-8").read().strip()
+    pasta = os.path.join(APROVADOR_DIR, id_execucao)
+    return pasta if id_execucao and os.path.isdir(pasta) else None
+
+
+def coletar_aprovador() -> dict:
+    """Resumo para o card do painel: última execução e últimos vereditos."""
+    pasta = _pasta_aprovador_atual()
+    historico = _historico_aprovador(5)
+    if not pasta and not historico:
+        return {"existe": False}
+    atual = None
+    if pasta and os.path.exists(os.path.join(pasta, "estado.json")):
+        with open(os.path.join(pasta, "estado.json"), encoding="utf-8") as arquivo:
+            estado = json.load(arquivo)
+        atual = {campo: estado.get(campo) for campo in (
+            "execucao", "janela", "params", "concluido", "veredito", "velaAtual", "velasTotal", "pnlPct",
+            "heartbeatEpoch")}
+    por_estrategia = {}
+    for rodada in reversed(_historico_aprovador(200)):   # do mais antigo ao mais novo
+        grupo = por_estrategia.setdefault(rodada.get("params"), {"nome": rodada.get("params"), "janela": rodada.get("janela"),
+                                                                 "rodadas": 0, "aprovadas": 0})
+        grupo["rodadas"] += 1
+        grupo["aprovadas"] += rodada.get("status") == "APROVADO"
+    progresso = seguro(_progresso_rodadas)
+    if isinstance(progresso, dict) and progresso.get("emAndamento") and progresso.get("params") in por_estrategia:
+        por_estrategia[progresso["params"]]["total"] = progresso.get("total")
+        por_estrategia[progresso["params"]]["rodando"] = True
+    return {"existe": True, "atual": atual, "historico": historico, "porEstrategia": list(por_estrategia.values())}
+
+
+def _progresso_rodadas():
+    caminho = os.path.join(APROVADOR_DIR, "rodadas.json")
+    if not os.path.exists(caminho):
+        return None
+    with open(caminho, encoding="utf-8") as arquivo:
+        return json.load(arquivo)
+
+
+RELATORIOS_DIR = os.path.join(ROOT, "simulation", "reports")
+ESTRATEGIAS_DIR = os.path.join(ROOT, "simulation", "estrategias")
+PARAMETROS_RESUMO = ("exit_mode", "tp_pct", "trail_act", "trail_drop", "stop_mult", "stop_lo", "stop_hi", "disaster",
+                     "gate_sma200", "atr_mult", "ema_dist_max", "max_hold_h", "max_daily_trades")
+
+
+def _numero(valor):
+    try:
+        numero = float(valor)
+    except (TypeError, ValueError):
+        return None
+    return numero if numero == numero else None   # descarta NaN
+
+
+def coletar_calibrador() -> dict:
+    """Progresso da busca de estratégias: lê simulation/reports/calibracao-rodadaN.csv e o tracker.
+
+    "Aprovada" = janela de 10 d com lucro ≥ 4% (coluna *_pct_lucro4); a ordem do ranking usa só a
+    calibração (a validação é mostrada, nunca usada para escolher).
+    """
+    import csv
+    import re
+    arquivos = sorted(glob.glob(os.path.join(RELATORIOS_DIR, "calibracao-rodada*.csv")),
+                      key=lambda caminho: int(re.search(r"rodada(\d+)", caminho).group(1)))
+    if not arquivos:
+        return {"existe": False}
+    rodadas, combinacoes = [], []
+    for caminho in arquivos:
+        numero_rodada = int(re.search(r"rodada(\d+)", caminho).group(1))
+        with open(caminho, encoding="utf-8") as arquivo:
+            linhas = list(csv.DictReader(arquivo))
+        coluna_cal = "calibracao_pct_lucro4" if linhas and "calibracao_pct_lucro4" in linhas[0] else "calibracao_pct_aprovadas"
+        coluna_val = "validacao_pct_lucro4" if linhas and "validacao_pct_lucro4" in linhas[0] else "validacao_pct_aprovadas"
+        melhor_cal = melhor_val_da_melhor_cal = None
+        for linha in linhas:
+            calibracao = _numero(linha.get(coluna_cal))
+            validacao = _numero(linha.get(coluna_val))
+            if calibracao is None:
+                continue
+            if melhor_cal is None or calibracao > melhor_cal:
+                melhor_cal, melhor_val_da_melhor_cal = calibracao, validacao
+            combinacoes.append({
+                "nome": linha.get("nome"), "rodada": numero_rodada, "calibracao": calibracao, "validacao": validacao,
+                "semTradeCal": _numero(linha.get("calibracao_pct_sem_trade")),
+                "tradesPorJanela": _numero(linha.get("calibracao_trades_por_janela")),
+                "medianaComTrade": _numero(linha.get("calibracao_mediana_ret_com_trade")),
+                "piorJanela": _numero(linha.get("calibracao_pior_ret")),
+                "ddMax": _numero(linha.get("calibracao_dd_max")),
+                "pctDd15": _numero(linha.get("calibracao_pct_dd15")),
+                "parametros": {chave: linha.get("param_" + chave) for chave in PARAMETROS_RESUMO if linha.get("param_" + chave) not in (None, "")},
+                "tese": linha.get("tese") or None, "descricao": linha.get("descricao") or None,
+            })
+        rodadas.append({"rodada": numero_rodada, "combinacoes": len(linhas), "melhorCalibracao": melhor_cal,
+                        "validacaoDaMelhor": melhor_val_da_melhor_cal,
+                        "atualizadoEpoch": os.path.getmtime(caminho)})
+    combinacoes.sort(key=lambda item: (-(item["calibracao"] or 0), -(item["tradesPorJanela"] or 0)))
+    dados_status, dados_tempo = track.load()
+    agente = next((item for item in dados_status["agents"] if item["id"] == "ag-sim"), {})
+    task_atual = next((item for item in dados_status["tasks"] if item["id"] == agente.get("task")), {})
+    epicos_busca = ("E6", "E7")
+    tasks_rodada = [item for item in dados_status["tasks"] if item.get("epic") in epicos_busca and item.get("agent") == "ag-sim"
+                    and item.get("status") == "doing"]
+    salvas = sorted(os.path.basename(caminho) for caminho in glob.glob(os.path.join(ESTRATEGIAS_DIR, "*.json")))
+    etapas = [{"id": item["id"], "titulo": item.get("title"), "status": item.get("status"),
+               "steps": [step.get("name") for step in item.get("steps", []) if step.get("done")]}
+              for item in dados_status["tasks"] if item.get("epic") in epicos_busca and item.get("agent") == "ag-sim"]
+    passos = [{"hora": evento.get("at"), "texto": evento.get("msg")} for evento in dados_status["events"]
+              if evento.get("who") == "ag-sim"][-12:]
+    melhor_validacao = max((item["validacao"] or 0 for item in combinacoes), default=0)
+    return {
+        "existe": True, "totalCombinacoes": len(combinacoes), "rodadas": rodadas, "top": combinacoes[:10],
+        "melhorCalibracao": combinacoes[0]["calibracao"] if combinacoes else None,
+        "melhorValidacao": melhor_validacao, "regua": 70,
+        "validacaoDaMelhor": combinacoes[0]["validacao"] if combinacoes else None,
+        "nomeDaMelhor": combinacoes[0]["nome"] if combinacoes else None,
+        "agente": {"status": agente.get("status"), "passo": agente.get("step"), "heartbeat": agente.get("heartbeat")},
+        "tarefa": (tasks_rodada[-1].get("title") if tasks_rodada else task_atual.get("title")),
+        "estrategiasSalvas": salvas, "etapas": list(reversed(etapas)), "passos": list(reversed(passos)),
+        "nomeAgente": agente.get("name"),
+        "etapaAtual": _etapa_atual_estrategista(dados_status, dados_tempo, tasks_rodada or ([task_atual] if task_atual else [])),
+    }
+
+
+def _etapa_atual_estrategista(dados_status, dados_tempo, candidatas) -> dict | None:
+    """Task em andamento do Estrategista: previsto × decorrido, passos feitos, passo atual e próximo."""
+    if not candidatas:
+        return None
+    task = candidatas[-1]
+    registro = dados_tempo["tasks"].get(task["id"], {})
+    inicio = registro.get("started_at")
+    passos = task.get("steps", [])
+    atual = next((passo for passo in passos if passo.get("doing") and not passo.get("done")), None)
+    pendentes = [passo for passo in passos if not passo.get("done") and passo is not atual]
+    return {
+        "id": task["id"], "titulo": task.get("title"), "status": task.get("status"),
+        "previstoMin": registro.get("estimate_min"),
+        "decorridoMin": track.minutes_between(inicio, registro.get("finished_at")) if inicio else None,
+        "inicio": inicio,
+        "feitos": [{"nome": passo.get("name"), "quando": passo.get("at")} for passo in passos if passo.get("done")],
+        "atual": atual.get("name") if atual else None,
+        "proximo": pendentes[0].get("name") if pendentes else None,
+        "totalPassos": len(passos),
+    }
+
+
+def aprovador_completo() -> dict:
+    """Mesmo formato do papel_completo, lido da execução atual do aprovador, + histórico."""
+    pasta = _pasta_aprovador_atual()
+    if not pasta:
+        return {"geradoEmEpoch": round(time.time(), 3), "estado": {"existe": False}, "eventos": [], "equity": [],
+                "precos": [], "trades": [], "historico": seguro(_historico_aprovador),
+                "calibrador": seguro(coletar_calibrador)}
+    completo = papel_completo(pasta)   # pasta passada por parâmetro: nada global (o servidor atende em paralelo)
+    estado = completo.get("estado") or {}
+    if isinstance(estado, dict) and estado.get("concluido"):
+        estado["parado"] = False   # execução terminada não é "processo parado"
+    completo["historico"] = seguro(_historico_aprovador)
+    completo["rodadas"] = seguro(_progresso_rodadas)
+    completo["calibrador"] = seguro(coletar_calibrador)
+    return completo
+
+
+def _ler_json_opcional(caminho: str):
+    if not os.path.exists(caminho):
+        return None
+    with open(caminho, encoding="utf-8") as arquivo:
+        return json.load(arquivo)
+
+
+def papel_completo(pasta: str | None = None) -> dict:
+    """Tudo o que a view de testes desenha: estado, eventos, patrimônio, preços e radar de uma pasta de diário."""
+    pasta = pasta or PAPEL_DIR
     agora = time.time()
-    est = seguro(_estado_papel)
+    estado = seguro(lambda: _estado_papel(pasta))
     return {
         "geradoEmEpoch": round(agora, 3),
-        "estado": est if est is not None else {"existe": False},
-        "eventos": seguro(lambda: _ler_jsonl_fim(os.path.join(PAPEL_DIR, "eventos.jsonl"), 300)),
-        "trades": seguro(_trades_papel),
-        "equity": seguro(lambda: _ler_jsonl_fim(os.path.join(PAPEL_DIR, "equity.jsonl"), 3000)),
-        "precos": seguro(lambda: _ler_jsonl_fim(os.path.join(PAPEL_DIR, "precos.jsonl"), 2000)),
+        "estado": estado if estado is not None else {"existe": False},
+        "eventos": seguro(lambda: _ler_jsonl_fim(os.path.join(pasta, "eventos.jsonl"), 300)),
+        "trades": seguro(lambda: _trades_papel(pasta)),
+        "equity": seguro(lambda: _ler_jsonl_fim(os.path.join(pasta, "equity.jsonl"), 3000)),
+        "precos": seguro(lambda: _ler_jsonl_fim(os.path.join(pasta, "precos.jsonl"), 2000)),
+        "radar": seguro(lambda: _ler_json_opcional(os.path.join(pasta, "radar.json"))),
     }
 
 
@@ -508,6 +703,7 @@ def coletar(processos: dict | None = None) -> dict:
         "bot": seguro(coletar_bot), "testes": seguro(coletar_testes),
         "atividade": seguro(coletar_atividade), "rodando": seguro(coletar_rodando), "tarefa": seguro(coletar_tarefa),
         "papel": seguro(coletar_papel),
+        "aprovador": seguro(coletar_aprovador),
         "processos": processos or {},
     }
 

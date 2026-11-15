@@ -110,6 +110,22 @@
   .btn:hover { border-color: var(--muted); }
   .av, .chip, .ag-status, .link-btn, .rod-barra .bar > i { transition: background-color .3s, color .3s, border-color .3s; }
 
+  /* ---------- abas (mesmo visual das abas do papel.html): só escolhem qual bloco aparece; a aba fica no hash da URL ---------- */
+  .abas { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+    position: sticky; top: 0; z-index: 30; margin: 0 0 12px; padding: 8px 2px; background: var(--bg); border-bottom: 1px solid var(--border); transition: background-color .4s, border-color .4s; }
+  .abas a { flex: none; display: flex; flex-direction: column; gap: 1px; padding: 7px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; font-weight: 700; font-size: 13.5px; white-space: nowrap; transition: background-color .3s, border-color .3s; }
+  .abas a span { font-weight: 500; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .abas a:hover { border-color: var(--muted); }
+  .abas a.on { border-color: var(--active); background: var(--active-bg); }
+  .abas a:focus-visible { outline: 2px solid var(--active); outline-offset: -2px; }
+  .aba-painel > :first-child { margin-top: 0; }
+  .atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .atalho { display: block; color: inherit; text-decoration: none; cursor: pointer; }
+  .atalho:hover { border-color: var(--active); }
+  .atalho:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
+  .atalho .label::after { content: ' ▸'; }
+  .atalho .value { font-size: 20px; }
+
   /* ---------- topo: progresso + próxima interação ---------- */
   .destaque { display: grid; grid-template-columns: 1fr; gap: 12px; }
   .rod-barras { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
@@ -161,6 +177,18 @@
   .papel-btn { display: flex; flex-direction: column; gap: 1px; margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: var(--done); color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; }
   .papel-btn span { font-weight: 500; font-size: 11.5px; opacity: .9; }
   .papel-btn:hover { filter: brightness(1.08); }
+  .aprov-btn { background: var(--surface); color: var(--text); border: 1.5px solid var(--border); }
+  .aprov-btn span { color: var(--muted); }
+  .aprov { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  .aprov:empty { display: none; }
+  .aprov .ap-l { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .aprov .ap-g { padding: 4px 0; }
+  .aprov .ap-n { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+  .aprov .ap-n b { font-family: var(--mono); font-weight: 600; overflow-wrap: anywhere; } .aprov .ap-n span { font: 700 13px var(--mono); }
+  .aprov .ap-bar { position: relative; height: 6px; border-radius: 9px; background: var(--surface-2); margin: 4px 0 2px; }
+  .aprov .ap-bar i { display: block; height: 100%; border-radius: 9px; background: var(--active); }
+  .aprov .ap-bar b { position: absolute; left: 70%; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .5; }
+  .aprov .ap-s { font-size: 11.5px; color: var(--muted); }
   .lateral .qa-placar .chip { font-size: 11.5px; padding: 3px 9px; }
   .lateral .qa-linha { font-size: 12.5px; }
   .card.agora { margin: 0; padding: 16px; }
@@ -466,6 +494,17 @@
     </div>
   </header>
 
+  <nav class="abas" id="abas" role="tablist" aria-label="Seções do painel">
+    <a href="#inicio" id="tab-inicio" data-aba="inicio" role="tab" aria-controls="aba-inicio" aria-selected="true" class="on">🏠 Início<span id="aba-n-inicio">agora · papel · testes</span></a>
+    <a href="#progresso" id="tab-progresso" data-aba="progresso" role="tab" aria-controls="aba-progresso" aria-selected="false" tabindex="-1">📊 Progresso<span id="aba-n-progresso">–</span></a>
+    <a href="#fluxo" id="tab-fluxo" data-aba="fluxo" role="tab" aria-controls="aba-fluxo" aria-selected="false" tabindex="-1">🧭 Fluxo do plano<span id="aba-n-fluxo">–</span></a>
+    <a href="#agentes-pendencias" id="tab-agentes-pendencias" data-aba="agentes-pendencias" role="tab" aria-controls="aba-agentes-pendencias" aria-selected="false" tabindex="-1">✋ Agentes e pendências<span id="aba-n-agentes-pendencias">–</span></a>
+    <a href="#specs" id="tab-specs" data-aba="specs" role="tab" aria-controls="aba-specs" aria-selected="false" tabindex="-1">📐 Specs<span id="aba-n-specs">–</span></a>
+    <a href="#tasks" id="tab-tasks" data-aba="tasks" role="tab" aria-controls="aba-tasks" aria-selected="false" tabindex="-1">📋 Tasks<span id="aba-n-tasks">–</span></a>
+  </nav>
+
+  <div id="abas-conteudo">
+  <div class="aba-painel" id="aba-inicio" data-aba="inicio" role="tabpanel" aria-labelledby="tab-inicio">
   <div class="topo-grid">
     <section class="card agora" id="agora" aria-label="Agora: situação, sua vez, último movimento e sistema">
       <div class="card-head"><h2>Agora</h2><span class="chip" id="agora-meta"></span></div>
@@ -505,6 +544,8 @@
         <div class="card-head"><h2>🧪 Modo papel</h2><span class="chip" id="papel-meta">—</span></div>
         <div id="papel-corpo"><p class="vazio">aguardando estado.json…</p></div>
         <a class="papel-btn" href="/papel">Abrir a view ao vivo ▸<span>gráficos, fluxo de decisões e trades</span></a>
+        <div class="aprov" id="aprov"></div>
+        <a class="papel-btn aprov-btn" href="/aprovador">Aprovador de métricas ▸<span>simula 5 h a 10 dias e dá o veredito</span></a>
       </section>
       <section class="card links" id="links" aria-label="Links" hidden>
         <div class="card-head"><h2>🔗 Links</h2><span class="chip" id="links-meta"></span></div>
@@ -517,6 +558,41 @@
     </div>
   </div>
 
+  <nav class="atalhos" aria-label="Atalhos para as outras abas">
+    <a class="tile atalho" href="#progresso" data-aba="progresso">
+      <div class="label">Progresso</div>
+      <div class="value" id="at-progresso">–</div>
+      <div class="sub" id="at-progresso-sub">&nbsp;</div>
+    </a>
+    <a class="tile atalho" href="#fluxo" data-aba="fluxo">
+      <div class="label">Fluxo do plano</div>
+      <div class="value" id="at-fluxo">–</div>
+      <div class="sub" id="at-fluxo-sub">&nbsp;</div>
+    </a>
+    <a class="tile atalho" href="#agentes-pendencias" data-aba="agentes-pendencias">
+      <div class="label">Pendências</div>
+      <div class="value" id="at-pend">–</div>
+      <div class="sub" id="at-pend-sub">&nbsp;</div>
+    </a>
+    <a class="tile atalho" href="#agentes-pendencias" data-aba="agentes-pendencias">
+      <div class="label">Agentes</div>
+      <div class="value" id="at-agentes">–</div>
+      <div class="sub" id="at-agentes-sub">&nbsp;</div>
+    </a>
+    <a class="tile atalho" href="#specs" data-aba="specs">
+      <div class="label">Specs</div>
+      <div class="value" id="at-specs">–</div>
+      <div class="sub" id="at-specs-sub">&nbsp;</div>
+    </a>
+    <a class="tile atalho" href="#tasks" data-aba="tasks">
+      <div class="label">Tasks</div>
+      <div class="value" id="at-tasks">–</div>
+      <div class="sub" id="at-tasks-sub">&nbsp;</div>
+    </a>
+  </nav>
+  </div>
+
+  <div class="aba-painel" id="aba-progresso" data-aba="progresso" role="tabpanel" aria-labelledby="tab-progresso" hidden>
   <section class="destaque" aria-label="Progresso por fase">
     <div class="tile">
       <div class="label">Progresso · <span id="t-soma">todas as fases</span></div>
@@ -550,7 +626,9 @@
       <div class="sub" id="t-bot-sub">&nbsp;</div>
     </div>
   </section>
+  </div>
 
+  <div class="aba-painel" id="aba-fluxo" data-aba="fluxo" role="tabpanel" aria-labelledby="tab-fluxo" hidden>
   <section class="card">
     <div class="card-head">
       <h2>Fluxo do plano</h2>
@@ -570,7 +648,9 @@
     </div>
     <p class="vazio" id="fluxo-vazio" hidden></p>
   </section>
+  </div>
 
+  <div class="aba-painel" id="aba-agentes-pendencias" data-aba="agentes-pendencias" role="tabpanel" aria-labelledby="tab-agentes-pendencias" hidden>
   <div class="duas">
     <section class="card">
       <div class="card-head"><h2>Agentes</h2><span class="chip" id="agents-meta"></span></div>
@@ -581,7 +661,9 @@
       <div class="lista" id="pendencias"><p class="vazio">aguardando estado.json…</p></div>
     </section>
   </div>
+  </div>
 
+  <div class="aba-painel" id="aba-specs" data-aba="specs" role="tabpanel" aria-labelledby="tab-specs" hidden>
   <section class="card">
     <div class="card-head"><h2>UNITs (specs)</h2><span class="chip" id="unitspec-meta"></span></div>
     <div class="lista" id="unitspecs"><p class="vazio">aguardando estado.json…</p></div>
@@ -591,7 +673,9 @@
     <div class="card-head"><h2>Decisões (ADRs)</h2><span class="chip" id="adrs-meta"></span></div>
     <div class="lista" id="adrs"><p class="vazio">aguardando estado.json…</p></div>
   </section>
+  </div>
 
+  <div class="aba-painel" id="aba-tasks" data-aba="tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
   <section class="card">
     <div class="card-head"><h2>Todas as tasks</h2><span class="chip" id="tabela-meta"></span></div>
     <div class="tabela-wrap"><table id="tabela"><thead><tr>
@@ -599,6 +683,8 @@
     </tr></thead><tbody></tbody></table></div>
     <details id="arch-raw-wrap"><summary>arch.yaml cru</summary><pre id="arch-raw"></pre></details>
   </section>
+  </div>
+  </div>
 
   <footer>
     Painel de trabalho, nada oficial. Fonte: .spec/STATUS.md e TEMPO.md (épicos, tasks, steps, agentes, decisões; escritos por devpanel/track.py), .spec/adr/ e .spec/units/, e estado.json (devpanel/coletor.py: bot, git, disco, atividade.jsonl do hook, último pytest e simulações). Atualiza a cada 3 s e se recarrega sozinho quando o painel muda.<br>
@@ -783,7 +869,7 @@
     var bt = e.bot || {}, w = bt.web || {}, mo = bt.motor || {}, es = bt.estado || {};
     if (bt.erro) partes.push(grp('bot', av('bad', esc(bt.erro))));
     else {
-      if (w.erro) partes.push(grp('web app', av('bad', 'fora do ar · ' + esc(w.erro), 'GET 127.0.0.1:5000/' + (w.ms != null ? ' · ' + w.ms + ' ms' : ''))));
+      if (w.erro) partes.push(grp('web app', av('', 'desligado (não está em uso)', 'GET 127.0.0.1:5000/' + (w.ms != null ? ' · ' + w.ms + ' ms' : ''))));
       else partes.push(grp('web app', av(w.ok ? 'ok' : 'warn', 'de pé · :5000' + (w.ms != null ? ' · ' + w.ms + ' ms' : ''), 'GET / · HTTP ' + w.codigo)));
       if (!mo.existe) partes.push(grp('motor', av('', 'nunca rodou aqui')));
       else if (mo.desligado) partes.push(grp('motor', av('', 'desligado · último sinal ' + spanIdade(mo.heartbeatEpoch, 'há '), mo.status || '')));
@@ -959,9 +1045,25 @@
       sp = '<svg class="pp-spark" viewBox="0 0 100 38" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="' + serie.map(function (v, i) { return (i ? 'L' : 'M') + (i / (serie.length - 1) * 100).toFixed(2) + ' ' + (34 - (v - mn) / rg * 30).toFixed(2); }).join(' ') + '"/></svg>';
     }
     morph(corpo, '<div class="pp-num"><span class="pp-eq">' + eq + '</span><span class="pp-pct ' + ((p.pnlPct || 0) >= 0 ? 'neg' : 'pos') + '">' + pct + '</span></div>' + sp +
-      '<div class="pp-linhas"><div><span class="k">Trades</span>' + esc(p.trades || 0) + ' · ' + esc(p.ganhos || 0) + 'G/' + esc(p.perdas || 0) + 'P</div><div><span class="k">Posição</span>' + pos + '</div>' +
-      '<div><span class="k">Funil</span>' + esc(f.candidatas || 0) + ' cand. → ' + esc(f.compras || 0) + ' compras</div><div><span class="k">Último ciclo</span>' + spanIdade(p.heartbeatEpoch, 'há ') + '</div></div>' +
+      '<div class="pp-linhas"><div><span class="k">Trades fechados</span>' + esc(p.trades || 0) + ' (' + esc(p.ganhos || 0) + ' ganhos, ' + esc(p.perdas || 0) + ' perdas)</div><div><span class="k">Posição aberta</span>' + pos + '</div>' +
+      '<div><span class="k">Oportunidades</span>' + esc(f.candidatas || 0) + ' vistas → ' + esc(f.compras || 0) + ' compradas</div><div><span class="k">Última varredura</span>' + spanIdade(p.heartbeatEpoch, 'há ') + '</div></div>' +
       (u.resultado ? '<p class="vazio" style="margin-top:6px;font-size:12px">' + esc(u.resultado) + '</p>' : ''));
+  }
+
+  function renderAprovador() {
+    var e = live.estado; if (!e) return;
+    var a = e.aprovador, el = $('aprov');
+    if (!a || a.erro || !a.existe) { morph(el, ''); return; }
+    var grupos = a.porEstrategia || [];
+    var linhas = '<span class="k" style="font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">Aprovador · rodadas de 10 d aprovadas (lucro ≥ 4%) por estratégia</span>';
+    linhas += grupos.map(function (g) {
+      var taxa = g.rodadas ? Math.round(g.aprovadas / g.rodadas * 100) : 0, boa = taxa >= 70;
+      var andamento = g.rodando ? ' · rodando ' + g.rodadas + '/' + (g.total || '?') : ' · ' + g.rodadas + ' rodadas';
+      return '<div class="ap-g"><div class="ap-n"><b>' + esc(g.nome) + '</b><span class="' + (boa ? 'neg' : 'pos') + '">' + taxa + '%</span></div>' +
+        '<div class="ap-bar"><i style="width:' + taxa + '%"></i><b title="régua 70%"></b></div>' +
+        '<div class="ap-s">' + g.aprovadas + ' aprovadas' + andamento + (boa ? ' · ✓ passou da régua' : ' · régua 70%') + '</div></div>';
+    }).join('') || '<div class="ap-s">nenhuma rodada ainda</div>';
+    morph(el, linhas);
   }
 
   // ------------------------------------------------------------------ Testes (devpanel/testes.json do rodar_testes.py + simulation/reports/)
@@ -1045,7 +1147,7 @@
     var bt = (e && e.bot) || {}, w = bt.web || {}, mo = bt.motor || {};
     var vj = $('t-bot');
     if (bt.erro) { setText(vj, 'sem leitura'); setCls(vj, 'value bad'); setText($('t-bot-sub'), bt.erro); }
-    else if (w.erro) { setText(vj, 'fora do ar'); setCls(vj, 'value bad'); setText($('t-bot-sub'), 'web app :5000 · ' + w.erro + (mo.existe ? ' · motor ' + (mo.parado ? 'parado' : 'vivo') : '')); }
+    else if (w.erro) { setText(vj, 'desligado'); setCls(vj, 'value'); setText($('t-bot-sub'), 'web app :5000 fora de uso' + (mo.existe ? ' · motor ' + (mo.desligado ? 'desligado' : mo.parado ? 'parado' : 'vivo') : '')); }
     else { setText(vj, 'de pé'); setCls(vj, 'value good'); setText($('t-bot-sub'), 'web app :5000' + (mo.existe ? ' · motor ' + (mo.parado ? 'parado' : 'vivo') + (mo.moeda ? ' · ' + mo.moeda : '') : '')); }
   }
 
@@ -1348,6 +1450,47 @@
     morph($('tabela').tBodies[0], html);
     setText($('tabela-meta'), units.length + ' tasks · ' + grupos.length + ' épicos');
   }
+
+  // ------------------------------------------------------------------ abas: resumo curto em cada aba e nos atalhos do Início (mesmos dados das seções)
+  function plural(quantidade, singular, varios) { return quantidade + ' ' + (quantidade === 1 ? singular : varios); }
+  function renderAbas() {
+    var s = spec(); if (!s) return;
+    var units = s.units || [], backlog = s.backlog || [], fases = s.fases || [], agentes = s.agentes || [];
+    var contagem = {};
+    units.forEach(function (unit) { var estado = estadoUnit(unit); contagem[estado] = (contagem[estado] || 0) + 1; });
+    var feitas = contagem.concluida || 0, porcento = units.length ? Math.round(feitas / units.length * 100) : 0;
+    setText($('aba-n-progresso'), feitas + '/' + units.length + ' · ' + porcento + '%');
+    morph($('at-progresso'), feitas + '<span class="small"> / ' + units.length + ' tasks</span>');
+    setText($('at-progresso-sub'), porcento + '% concluídas' + (contagem.andamento ? ' · ' + contagem.andamento + ' em andamento' : ''));
+
+    var movimento = ['andamento', 'aguardando', 'bloqueada'].filter(function (chave) { return contagem[chave]; }).map(function (chave) { return contagem[chave] + ' ' + LBL[chave]; });
+    var semMovimento = units.length && feitas === units.length ? 'tudo concluído' : (contagem.pendente || 0) + ' pendentes';
+    setText($('aba-n-fluxo'), movimento.length ? movimento.join(' · ') : semMovimento);
+    setText($('at-fluxo'), movimento[0] || semMovimento);
+    setText($('at-fluxo-sub'), movimento.slice(1).concat([plural(units.length, 'task', 'tasks') + (backlog.length ? ' + ' + backlog.length + ' no backlog' : ''), plural(agentes.length, 'agente', 'agentes')]).join(' · '));
+
+    var abertas = (s.pendencias || []).filter(function (pendencia) { return semAcento(pendencia.estado || 'aberta') !== 'fechada'; });
+    var bloqueantes = abertas.filter(function (pendencia) { return pendencia.bloqueante; }).length;
+    var ativos = agentes.filter(function (agente) { return estadoAg(agente) === 'ativo'; });
+    setText($('aba-n-agentes-pendencias'), plural(abertas.length, 'pendência', 'pendências') + ' · ' + plural(ativos.length, 'agente ativo', 'agentes ativos'));
+    setText($('at-pend'), plural(abertas.length, 'aberta', 'abertas'));
+    setText($('at-pend-sub'), bloqueantes ? plural(bloqueantes, 'bloqueante', 'bloqueantes') : 'nenhuma bloqueante');
+    morph($('at-agentes'), ativos.length + '<span class="small"> ativo' + (ativos.length === 1 ? '' : 's') + ' / ' + agentes.length + '</span>');
+    setText($('at-agentes-sub'), ativos.map(function (agente) { return agente.id; }).join(', ') || (agentes.length ? 'nenhum agente ativo' : 'nenhum no STATUS.md'));
+
+    var unitSpecs = s.unitSpecs || [], adrs = s.adrs || [];
+    var rascunho = unitSpecs.filter(function (unitSpec) { return String(unitSpec.status).toUpperCase() === 'DRAFT'; }).length;
+    var aceitas = adrs.filter(function (adr) { return semAcento(adr.status) === 'aceita'; }).length;
+    setText($('aba-n-specs'), unitSpecs.length + ' UNITs · ' + adrs.length + ' ADRs');
+    morph($('at-specs'), unitSpecs.length + '<span class="small"> UNITs · </span>' + adrs.length + '<span class="small"> ADRs</span>');
+    setText($('at-specs-sub'), rascunho + ' em rascunho · ' + plural(aceitas, 'ADR aceita', 'ADRs aceitas'));
+
+    var epicos = fases.filter(function (fase) { return units.some(function (unit) { return unit.fase === fase.id; }); }).length;
+    if (units.some(function (unit) { return !fases.some(function (fase) { return fase.id === unit.fase; }); })) epicos++;
+    setText($('aba-n-tasks'), plural(units.length, 'task', 'tasks'));
+    morph($('at-tasks'), units.length + '<span class="small"> tasks</span>');
+    setText($('at-tasks-sub'), 'em ' + plural(epicos, 'épico', 'épicos') + ' · tabela + arch.yaml cru');
+  }
   var archT = 0;
   function pollArch() {
     if (Date.now() - archT < 30000) return; archT = Date.now();
@@ -1370,6 +1513,61 @@
   });
   applyTheme();
 
+  // ------------------------------------------------------------------ abas: só escolhem qual bloco aparece (nada sai do DOM); a aba fica no hash (#fluxo…), então o auto-reload volta nela
+  var ABAS = ['inicio', 'progresso', 'fluxo', 'agentes-pendencias', 'specs', 'tasks'];
+  var abasNav = $('abas'), abaAtual = null, abaScroll = {};
+  function abaDoHash() { var nome = String(location.hash || '').replace(/^#/, ''); return ABAS.indexOf(nome) >= 0 ? nome : 'inicio'; }
+  function topoDasAbas() {   // rolagem em que a barra de abas gruda no alto: o conteúdo novo começa logo abaixo dela
+    var cabecalho = document.querySelector('header.topo');
+    return cabecalho.offsetTop + cabecalho.offsetHeight + (parseFloat(getComputedStyle(cabecalho).marginBottom) || 0);
+  }
+  function mostrarTab(tab) {   // no celular a barra rola na horizontal: traz a aba ativa para dentro da vista sem rolar a página
+    var esquerda = tab.offsetLeft, direita = esquerda + tab.offsetWidth;
+    if (esquerda < abasNav.scrollLeft) abasNav.scrollLeft = Math.max(0, esquerda - 8);
+    else if (direita > abasNav.scrollLeft + abasNav.clientWidth) abasNav.scrollLeft = direita - abasNav.clientWidth + 8;
+  }
+  function mostrarAba(nome) {
+    if (ABAS.indexOf(nome) < 0) nome = 'inicio';
+    if (nome === abaAtual) return;
+    var anterior = abaAtual;
+    if (anterior) abaScroll[anterior] = window.scrollY;
+    abaAtual = nome;
+    ABAS.forEach(function (aba) {
+      var ativa = aba === nome, tab = $('tab-' + aba);
+      setHidden($('aba-' + aba), !ativa);
+      tab.classList.toggle('on', ativa);
+      setAttr(tab, 'aria-selected', ativa ? 'true' : 'false');
+      setAttr(tab, 'tabindex', ativa ? '0' : '-1');
+    });
+    if (tipState.key && nome !== 'fluxo') hideTip();
+    if (nome === 'fluxo') layout();   // escondido, o canvas mede largura zero; ao aparecer, recalcula cartões e arestas na hora
+    if (anterior) {
+      var limite = topoDasAbas(), salvo = abaScroll[nome];
+      window.scrollTo(0, salvo != null && salvo > limite ? salvo : Math.min(window.scrollY, limite));
+    }
+    mostrarTab($('tab-' + nome));
+  }
+  function irParaAba(nome) {
+    mostrarAba(nome);
+    try { history.replaceState(null, '', location.pathname + location.search + (abaAtual === 'inicio' ? '' : '#' + abaAtual)); } catch (e) { location.hash = abaAtual; }
+  }
+  document.addEventListener('click', function (ev) {
+    var link = ev.target && ev.target.closest ? ev.target.closest('a[data-aba]') : null;
+    if (!link || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault(); irParaAba(link.getAttribute('data-aba'));
+  });
+  abasNav.addEventListener('keydown', function (ev) {
+    var posicao = ABAS.indexOf(abaAtual), alvo = null;
+    if (ev.key === 'ArrowRight') alvo = ABAS[(posicao + 1) % ABAS.length];
+    else if (ev.key === 'ArrowLeft') alvo = ABAS[(posicao - 1 + ABAS.length) % ABAS.length];
+    else if (ev.key === 'Home') alvo = ABAS[0];
+    else if (ev.key === 'End') alvo = ABAS[ABAS.length - 1];
+    if (!alvo) return;
+    ev.preventDefault(); irParaAba(alvo); $('tab-' + alvo).focus();
+  });
+  window.addEventListener('hashchange', function () { mostrarAba(abaDoHash()); });
+  mostrarAba(abaDoHash());
+
   // ------------------------------------------------------------------ auto-reload: o servidor manda X-Painel-Versao (mtime do index.html)
   var RELOAD_KEY = 'painel-dev-reload';
   function salvarUI() {
@@ -1386,7 +1584,7 @@
     var u = uiSalva; uiSalva = null;
     document.querySelectorAll('.tabela-wrap, details pre').forEach(function (el, i) { var x = u.scroll && u.scroll[i]; if (x) { el.scrollTop = x[0]; el.scrollLeft = x[1]; } });
     if (u.y) window.scrollTo(0, u.y);
-    if (u.tip && nodeEls[u.tip]) showTip(nodeEls[u.tip], true);
+    if (u.tip && nodeEls[u.tip] && abaAtual === 'fluxo') showTip(nodeEls[u.tip], true);
   }
   var recarregando = false;
   function checarVersao(r) {
@@ -1404,8 +1602,8 @@
       return r.json();
     }).then(function (e) {
       live.estado = e; live.erro = null; live.lastOk = new Date();
-      renderStatus(); renderTopo(); renderProxima(); renderLinks(); renderAgora(); renderPapel(); renderQa(); renderProgresso(); renderTiles();
-      buildNodes(); renderAgentes(); renderPendencias(); renderUnitSpecs(); renderAdrs(); renderTabela(); renderAoVivo();
+      renderStatus(); renderTopo(); renderProxima(); renderLinks(); renderAgora(); renderPapel(); renderAprovador(); renderQa(); renderProgresso(); renderTiles();
+      buildNodes(); renderAgentes(); renderPendencias(); renderUnitSpecs(); renderAdrs(); renderTabela(); renderAbas(); renderAoVivo();
       restaurarScroll();
     }).catch(function (err) {
       live.erro = String((err && err.message) || err); live.lastErr = new Date();

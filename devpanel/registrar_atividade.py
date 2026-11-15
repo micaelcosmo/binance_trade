@@ -60,15 +60,15 @@ def _foi_para_segundo_plano(dados: dict) -> bool:
 
 
 def _gravar(linha: dict) -> None:
-    with open(ARQUIVO, "a", encoding="utf-8") as f:
-        f.write(json.dumps(linha, ensure_ascii=False) + "\n")
+    with open(ARQUIVO, "a", encoding="utf-8") as arquivo:
+        arquivo.write(json.dumps(linha, ensure_ascii=False) + "\n")
     if os.path.getsize(ARQUIVO) > PODA_BYTES:
-        with open(ARQUIVO, encoding="utf-8") as f:
-            ultimas = f.readlines()[-PODA_LINHAS:]
-        tmp = ARQUIVO + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.writelines(ultimas)
-        os.replace(tmp, ARQUIVO)
+        with open(ARQUIVO, encoding="utf-8") as arquivo:
+            ultimas = arquivo.readlines()[-PODA_LINHAS:]
+        caminho_temporario = ARQUIVO + ".tmp"
+        with open(caminho_temporario, "w", encoding="utf-8") as arquivo:
+            arquivo.writelines(ultimas)
+        os.replace(caminho_temporario, ARQUIVO)
 
 
 def main() -> None:

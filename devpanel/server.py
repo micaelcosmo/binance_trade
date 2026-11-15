@@ -3,7 +3,8 @@
     .venv/Scripts/python devpanel/server.py [--port 5055]   →  http://127.0.0.1:5055
 
 Rotas fixas, só GET/HEAD: /, /index.html, /estado.json (montado pelo coletor, cache de 2 s),
-/arch.yaml (o de .spec/), /papel (view do modo papel) e /papel.json (diário de data/paper/). Qualquer outro caminho → 404; outros métodos → 405.
+/arch.yaml (o de .spec/), /papel e /papel.json (modo papel, data/paper/), /aprovador e /aprovador.json
+(aprovador de métricas, data/aprovador/). Qualquer outro caminho → 404; outros métodos → 405.
 X-Painel-Versao = mtime do index.html: abas abertas recarregam sozinhas quando a página muda.
 """
 from __future__ import annotations
@@ -25,16 +26,16 @@ PAGINA_PAPEL = os.path.join(HERE, "papel.html")
 ARCH = os.path.join(coletor.SPEC, "arch.yaml")
 CACHE_S = 2.0
 
-_cache = {"t": 0.0, "corpo": b""}
+_cache = {"gerado_em": 0.0, "corpo": b""}
 _trava = threading.Lock()
 
 
 def estado_json() -> bytes:
     with _trava:
-        if time.time() - _cache["t"] > CACHE_S:
-            proc = {"servidor": {"pid": os.getpid(), "vivo": True}}
-            _cache["corpo"] = json.dumps(coletor.coletar(proc), ensure_ascii=False).encode("utf-8")
-            _cache["t"] = time.time()
+        if time.time() - _cache["gerado_em"] > CACHE_S:
+            processos = {"servidor": {"pid": os.getpid(), "vivo": True}}
+            _cache["corpo"] = json.dumps(coletor.coletar(processos), ensure_ascii=False).encode("utf-8")
+            _cache["gerado_em"] = time.time()
         return _cache["corpo"]
 
 
@@ -59,19 +60,25 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(404)
         try:
             if caminho in ("/", "/index.html"):
-                with open(PAGINA, "rb") as f:
-                    return self._enviar(f.read(), "text/html; charset=utf-8", so_cabecalho)
+                with open(PAGINA, "rb") as arquivo:
+                    return self._enviar(arquivo.read(), "text/html; charset=utf-8", so_cabecalho)
             if caminho == "/estado.json":
                 return self._enviar(estado_json(), "application/json; charset=utf-8", so_cabecalho)
             if caminho in ("/papel", "/papel.html"):
-                with open(PAGINA_PAPEL, "rb") as f:
-                    return self._enviar(f.read(), "text/html; charset=utf-8", so_cabecalho, PAGINA_PAPEL)
+                with open(PAGINA_PAPEL, "rb") as arquivo:
+                    return self._enviar(arquivo.read(), "text/html; charset=utf-8", so_cabecalho, PAGINA_PAPEL)
+            if caminho == "/aprovador":
+                with open(PAGINA_PAPEL, "rb") as arquivo:
+                    return self._enviar(arquivo.read(), "text/html; charset=utf-8", so_cabecalho, PAGINA_PAPEL)
+            if caminho == "/aprovador.json":
+                corpo = json.dumps(coletor.aprovador_completo(), ensure_ascii=False).encode("utf-8")
+                return self._enviar(corpo, "application/json; charset=utf-8", so_cabecalho, PAGINA_PAPEL)
             if caminho == "/papel.json":
                 corpo = json.dumps(coletor.papel_completo(), ensure_ascii=False).encode("utf-8")
                 return self._enviar(corpo, "application/json; charset=utf-8", so_cabecalho, PAGINA_PAPEL)
             if caminho == "/arch.yaml":
-                with open(ARCH, "rb") as f:
-                    return self._enviar(f.read(), "text/plain; charset=utf-8", so_cabecalho)
+                with open(ARCH, "rb") as arquivo:
+                    return self._enviar(arquivo.read(), "text/plain; charset=utf-8", so_cabecalho)
         except OSError:
             return self.send_error(503)
         self.send_error(404)
@@ -95,13 +102,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--port", type=int, default=5055)
-    ap.add_argument("--host", default="127.0.0.1")
-    a = ap.parse_args()
-    srv = ThreadingHTTPServer((a.host, a.port), Handler)
-    print(f"Painel de dev em http://{a.host}:{a.port}", flush=True)
-    srv.serve_forever()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=5055)
+    parser.add_argument("--host", default="127.0.0.1")
+    argumentos = parser.parse_args()
+    servidor = ThreadingHTTPServer((argumentos.host, argumentos.port), Handler)
+    print(f"Painel de dev em http://{argumentos.host}:{argumentos.port}", flush=True)
+    servidor.serve_forever()
 
 
 if __name__ == "__main__":

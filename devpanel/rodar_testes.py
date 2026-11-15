@@ -23,33 +23,33 @@ VENV313 = r"D:\binance_trade_work\venv313\Scripts\python.exe"
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--python", default=VENV313 if os.path.exists(VENV313) else sys.executable)
-    a = ap.parse_args()
-    t0 = time.time()
-    r = subprocess.run([a.python, "-m", "pytest", "-q", "-rfE", "-p", "no:cacheprovider"], cwd=ROOT,
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")
-    out = r.stdout + r.stderr
-    placar = {k: 0 for k in ("passed", "failed", "errors", "skipped")}
-    resumo = [ln for ln in out.splitlines() if re.search(r"\d+ (passed|failed|error)", ln)]
-    for n, k in re.findall(r"(\d+) (passed|failed|errors?|skipped)", resumo[-1] if resumo else ""):
-        placar["errors" if k.startswith("error") else k] = int(n)
-    falhas = sorted(set(re.findall(r"^(?:FAILED|ERROR) (\S+)", out, re.M)))[:20]
-    versao = subprocess.run([a.python, "-c", "import sys;print(sys.version.split()[0])"],
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--python", default=VENV313 if os.path.exists(VENV313) else sys.executable)
+    argumentos = parser.parse_args()
+    inicio = time.time()
+    execucao = subprocess.run([argumentos.python, "-m", "pytest", "-q", "-rfE", "-p", "no:cacheprovider"], cwd=ROOT,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+    saida = execucao.stdout + execucao.stderr
+    placar = {categoria: 0 for categoria in ("passed", "failed", "errors", "skipped")}
+    resumo = [linha for linha in saida.splitlines() if re.search(r"\d+ (passed|failed|error)", linha)]
+    for quantidade, categoria in re.findall(r"(\d+) (passed|failed|errors?|skipped)", resumo[-1] if resumo else ""):
+        placar["errors" if categoria.startswith("error") else categoria] = int(quantidade)
+    falhas = sorted(set(re.findall(r"^(?:FAILED|ERROR) (\S+)", saida, re.M)))[:20]
+    versao = subprocess.run([argumentos.python, "-c", "import sys;print(sys.version.split()[0])"],
                             capture_output=True, text=True).stdout.strip()
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
                             capture_output=True, text=True).stdout.strip()
     agora = time.time()
     dados = {**placar, "falhas": falhas, "python": versao, "commit": commit,
-             "duracaoS": round(agora - t0, 1), "quandoEpoch": round(agora, 3),
+             "duracaoS": round(agora - inicio, 1), "quandoEpoch": round(agora, 3),
              "quando": dt.datetime.fromtimestamp(agora).astimezone().isoformat(timespec="seconds"),
-             "codigoSaida": r.returncode}
-    tmp = SAIDA + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(dados, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, SAIDA)
+             "codigoSaida": execucao.returncode}
+    caminho_temporario = SAIDA + ".tmp"
+    with open(caminho_temporario, "w", encoding="utf-8") as arquivo:
+        json.dump(dados, arquivo, ensure_ascii=False, indent=1)
+    os.replace(caminho_temporario, SAIDA)
     print(f"{placar} em {dados['duracaoS']} s -> devpanel/testes.json")
-    return r.returncode
+    return execucao.returncode
 
 
 if __name__ == "__main__":
