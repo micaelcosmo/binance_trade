@@ -25,3 +25,7 @@ data/sim/
 .spec/.track.lock
 devpanel/atividade.jsonl
 data/paper/
+data/sim2/
+data/sim3/
+data/aprovador/
+!simulation/estrategias/*.json

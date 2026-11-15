@@ -1,0 +1,200 @@
+{
+  "nome": "tese-02 E-vol168-limitada2-1h",
+  "tese": "E",
+  "status": "aprovada fora da amostra (sim2 80,2%, sim3 76,5%), reprovada no universo original (66,8%)",
+  "atencao": "ATENÇÃO: média negativa — bate +4% em ~3 de 4 janelas, mas as janelas ruins apagam o ganho. Sem stop: as janelas ruins terminam em −10% a −42%. Depende de a ordem LIMIT de venda encher no pavio (com a meta só no close a taxa cai ~5–10 p.p.). Rodando ciclos seguidos, 11 USDT viram ~3–5 USDT em 84 ciclos (o saldo encolhe mesmo acertando 3 de 4 ciclos).",
+  "descricao": "ciclo com meta: compra as mais voláteis de 168 h · 1 posição(ões) · sem stop · entra com compra limitada 2% abaixo do último close (válida 24 h; senão compra a mercado) · META: ao chegar a +4.1% no ciclo vende tudo (ordem limitada, nunca na vela da compra) e para até o fim dos 10 d · velas de 1h",
+  "parametros": {
+    "tese": "E",
+    "timeframe": "1h",
+    "escolha": "vol",
+    "escolha_h": 168,
+    "max_posicoes": 1,
+    "meta_trava_pct": 4.1,
+    "meta_modo": "limite",
+    "entrada_limite_pct": 2.0,
+    "entrada_limite_h": 24
+  },
+  "regua": "janela 10 d do zero com 11 USDT; aprovada = patrimônio final ≥ 11 × 1,04 (marcado a mercado com taxa e slippage); passo 1 d (as 3 defasagens de passo 3 d juntas)",
+  "calibracao": {
+    "orig": {
+      "calibracao_pct_lucro4": 74.11,
+      "calibracao_media_ret": -0.41,
+      "calibracao_pior_ret": -38.28,
+      "calibracao_pct_perda10": 15.19
+    },
+    "sim2": {
+      "calibracao_pct_lucro4": 74.42,
+      "calibracao_media_ret": -0.85,
+      "calibracao_pior_ret": -39.52,
+      "calibracao_pct_perda10": 18.14
+    },
+    "sim3": {
+      "calibracao_pct_lucro4": 75.04,
+      "calibracao_media_ret": -0.89,
+      "calibracao_pior_ret": -36.31,
+      "calibracao_pct_perda10": 18.14
+    }
+  },
+  "validacao": {
+    "orig": {
+      "calibracao_pct_lucro4": 74.11,
+      "validacao_pct_lucro4": 66.84,
+      "calibracao_media_ret": -0.41,
+      "validacao_media_ret": -0.85,
+      "calibracao_pior_ret": -38.28,
+      "validacao_pior_ret": -33.14,
+      "calibracao_pct_perda10": 15.19,
+      "validacao_pct_perda10": 17.65,
+      "validacao_pct_lucro4_desloc0": 61.9,
+      "validacao_pct_lucro4_desloc1": 72.58,
+      "validacao_pct_lucro4_desloc2": 66.13
+    },
+    "sim2": {
+      "calibracao_pct_lucro4": 74.42,
+      "validacao_pct_lucro4": 80.21,
+      "calibracao_media_ret": -0.85,
+      "validacao_media_ret": 1.11,
+      "calibracao_pior_ret": -39.52,
+      "validacao_pior_ret": -23.11,
+      "calibracao_pct_perda10": 18.14,
+      "validacao_pct_perda10": 9.63,
+      "validacao_pct_lucro4_desloc0": 82.54,
+      "validacao_pct_lucro4_desloc1": 74.19,
+      "validacao_pct_lucro4_desloc2": 83.87
+    },
+    "sim3": {
+      "calibracao_pct_lucro4": 75.04,
+      "validacao_pct_lucro4": 76.47,
+      "calibracao_media_ret": -0.89,
+      "validacao_media_ret": -0.51,
+      "calibracao_pior_ret": -36.31,
+      "validacao_pior_ret": -41.8,
+      "calibracao_pct_perda10": 18.14,
+      "validacao_pct_perda10": 18.72,
+      "validacao_pct_lucro4_desloc0": 80.95,
+      "validacao_pct_lucro4_desloc1": 72.58,
+      "validacao_pct_lucro4_desloc2": 75.81
+    },
+    "21moedas_tese_nova_nao_e_prova": {
+      "calibracao_pct_lucro4": 74.88,
+      "validacao_pct_lucro4": 78.07,
+      "calibracao_media_ret": -0.97,
+      "validacao_media_ret": 0.71,
+      "calibracao_pior_ret": -39.52,
+      "validacao_pior_ret": -23.11,
+      "calibracao_pct_perda10": 17.52,
+      "validacao_pct_perda10": 11.76,
+      "validacao_pct_lucro4_desloc0": 79.37,
+      "validacao_pct_lucro4_desloc1": 74.19,
+      "validacao_pct_lucro4_desloc2": 80.65
+    }
+  },
+  "provas": [
+    "universo original: janelas deslocadas +0/+1/+2 d (no campo validacao.orig)",
+    "universo novo sim2 (10 moedas nunca vistas) sem reajuste — rodada 27/31",
+    "3º universo sim3 (10 moedas nunca vistas), candidatas congeladas em 15/11/2026 04:39 antes de ver os dados — rodada 34",
+    "conferência à mão de janelas aprovadas e reprovadas no CSV bruto (relatório teses-001.md)",
+    "execução conservadora (meta só no close) e travessia de 0,1–0,3%: ver relatório"
+  ],
+  "relatorio": "simulation/reports/teses-001.md",
+  "criadoEm": "2026-11-15T04:54:50-03:00",
+  "risco": {
+    "orig": {
+      "media_por_janela_calibracao_pct": -0.41,
+      "media_por_janela_validacao_pct": -0.85,
+      "pior_janela_calibracao_pct": -38.28,
+      "pior_janela_validacao_pct": -33.14,
+      "pct_janelas_perda_maior_10_calibracao": 15.19,
+      "pct_janelas_perda_maior_10_validacao": 17.65
+    },
+    "sim2": {
+      "media_por_janela_calibracao_pct": -0.85,
+      "media_por_janela_validacao_pct": 1.11,
+      "pior_janela_calibracao_pct": -39.52,
+      "pior_janela_validacao_pct": -23.11,
+      "pct_janelas_perda_maior_10_calibracao": 18.14,
+      "pct_janelas_perda_maior_10_validacao": 9.63
+    },
+    "sim3": {
+      "media_por_janela_calibracao_pct": -0.89,
+      "media_por_janela_validacao_pct": -0.51,
+      "pior_janela_calibracao_pct": -36.31,
+      "pior_janela_validacao_pct": -41.8,
+      "pct_janelas_perda_maior_10_calibracao": 18.14,
+      "pct_janelas_perda_maior_10_validacao": 18.72
+    }
+  },
+  "comparacao_segurar_a_cesta": {
+    "nota": "segurar a cesta inteira (teórico, ignora ordem mínima), passo 1 d; a cesta aprova muito menos janelas, mas tem MÉDIA por janela maior ou igual na maioria dos casos",
+    "orig": {
+      "calibracao_pct_lucro4": 30.85,
+      "validacao_pct_lucro4": 21.39,
+      "calibracao_media_ret": -0.18,
+      "validacao_media_ret": -0.4,
+      "calibracao_pior_ret": -31.36,
+      "validacao_pior_ret": -21.61,
+      "calibracao_pct_perda10": 19.22,
+      "validacao_pct_perda10": 9.09
+    },
+    "sim2": {
+      "calibracao_pct_lucro4": 32.56,
+      "validacao_pct_lucro4": 32.62,
+      "calibracao_media_ret": -1.63,
+      "validacao_media_ret": 1.44,
+      "calibracao_pior_ret": -31.92,
+      "validacao_pior_ret": -23.29,
+      "calibracao_pct_perda10": 26.67,
+      "validacao_pct_perda10": 13.9
+    },
+    "sim3": {
+      "calibracao_pct_lucro4": 30.23,
+      "validacao_pct_lucro4": 26.74,
+      "calibracao_media_ret": 0.27,
+      "validacao_media_ret": 0.6,
+      "calibracao_pior_ret": -27.76,
+      "validacao_pior_ret": -17.09,
+      "calibracao_pct_perda10": 19.22,
+      "validacao_pct_perda10": 8.02
+    }
+  },
+  "resumo_risco_texto": "orig: média −0,85%/janela na validação (cesta −0,40%), pior −33%, perda > 10% em 18% · sim2: média +1,11%/janela na validação (cesta +1,44%), pior −23%, perda > 10% em 10% · sim3: média −0,51%/janela na validação (cesta +0,60%), pior −42%, perda > 10% em 19%",
+  "robustez_validacao_passo1": {
+    "orig": {
+      "base": 66.8,
+      "travessia_0.3pct": 64.7,
+      "meta_so_no_close": 57.8,
+      "slippage_0.1pct": 66.3
+    },
+    "sim2": {
+      "base": 80.2,
+      "travessia_0.3pct": 78.1,
+      "meta_so_no_close": 74.3,
+      "slippage_0.1pct": 80.2
+    },
+    "sim3": {
+      "base": 76.5,
+      "travessia_0.3pct": 75.9,
+      "meta_so_no_close": 72.7,
+      "slippage_0.1pct": 76.5
+    },
+    "janelas_comecando_12h_utc": {
+      "orig": 64.0,
+      "sim2": 78.0,
+      "sim3": 76.9
+    }
+  },
+  "ciclos_seguidos_11_usdt": {
+    "nota": "84 ciclos de 10 d seguidos (jul/2024 → nov/2026), começando com 11 USDT e reinvestindo; mediana das 10 datas de início; cesta para comparação",
+    "cesta_usdt_final": {
+      "orig": 5.49,
+      "sim2": 2.53,
+      "sim3": 7.79
+    },
+    "estrategia_usdt_final": {
+      "orig": 5.32,
+      "sim2": 4.58,
+      "sim3": 3.81
+    }
+  }
+}
