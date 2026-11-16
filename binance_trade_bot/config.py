@@ -107,6 +107,12 @@ class Config:
         self.PROFIT_GAIN_PARAMS = load_profit_gain_params(
             config, base=params_from_legacy_config(self, warn=_warn_params), warn=_warn_params
         )
+        # Chaves escritas explicitamente em [profit_gain] (ex.: aviso da D-210 quando
+        # limit_entry_enabled e ligado a mao fora do modo papel).
+        self.PROFIT_GAIN_EXPLICIT_KEYS = frozenset(
+            key for key in (config["profit_gain"] if config.has_section("profit_gain") else ())
+            if key not in config.defaults()
+        )
 
         self.SCOUT_SLEEP_TIME = get_safe_int("scout_sleep_time", 60)
         self.SELL_TIMEOUT = os.environ.get("SELL_TIMEOUT") or config.get(USER_CFG_SECTION, "sell_timeout", fallback="0")

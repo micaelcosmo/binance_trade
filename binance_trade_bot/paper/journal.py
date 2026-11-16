@@ -1,14 +1,18 @@
 """Diário do modo papel em ``data/paper/`` (T-062) — contrato da UNIT-013.
 
 - ``estado.json``   reescrito (atômico) a cada ciclo de scout;
-- ``eventos.jsonl`` 1 linha por evento (scan|candidata|regime|ia|compra|venda|erro|inicio|fim);
+- ``eventos.jsonl`` 1 linha por evento (scan|candidata|regime|ia|compra|venda|limite|erro|inicio|fim);
 - ``equity.jsonl``  1 linha por ciclo;
-- ``precos.jsonl``  1 linha por ciclo com posição aberta.
+- ``precos.jsonl``  1 linha por ciclo com posição aberta;
+- ``entradas_limit.jsonl`` 1 linha por entrada limit colocada/preenchida/expirada
+  (D-210). A taxa de preenchimento do ``estado.json`` é ACUMULADA a partir
+  deste arquivo (sobrevive a reinícios; zerar = apagar o arquivo).
 
 A estratégia chama os ganchos ``on_*`` (via ``Strategy._journal_event``, que
 engole qualquer exceção do diário — o diário nunca derruba o motor). Os
-contadores do ``funil`` e do ``ciclos`` são acumulados e recarregados do
-``estado.json`` existente no reinício (zerar = apagar ``data/paper/``).
+contadores do ``funil`` e do ``ciclos`` valem só para o processo atual
+(D-502: zerados a cada início); do ``estado.json`` anterior só o ``ultimoScan``
+é recarregado. Carteira, trades e eventos continuam persistidos.
 """
 import json
 import os
@@ -18,7 +22,8 @@ from datetime import datetime
 from binance_trade_bot.atomic_io import atomic_write_json
 from binance_trade_bot.paper import PAPER_DIR
 
-EVENT_TYPES = ("scan", "candidata", "regime", "ia", "compra", "venda", "erro", "inicio", "fim")
+EVENT_TYPES = ("scan", "candidata", "regime", "ia", "compra", "venda", "limite", "erro", "inicio", "fim")
+LIMIT_LOG = "entradas_limit.jsonl"
 SELL_REASONS = {
     "TAKE_PROFIT": "trailing",
     "STOP_LOSS_DINAMICO": "stop_atr",
@@ -63,8 +68,10 @@ class PaperJournal:
         self.funil = {k: 0 for k in FUNIL_KEYS}
         self.ultimo_scan = None
         self._cycle = None
+        self.limit_stats = {"colocadas": 0, "preenchidas": 0, "expiradas": 0, "somaSegundosAteFill": 0.0}
         os.makedirs(base_dir, exist_ok=True)
-        self._restore_counters()
+        self._restore_last_scan()
+        self._restore_limit_stats()
 
     # ----------------------------------------------------------- arquivos
     def _path(self, name):
@@ -74,19 +81,41 @@ class PaperJournal:
         with open(self._path(name), "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
-    def _restore_counters(self):
+    def _restore_last_scan(self):
+        """D-502: funil/ciclos começam em zero a cada processo; só o resumo do
+        último scan do processo anterior é mantido até o primeiro ciclo novo."""
         path = self._path("estado.json")
         if not os.path.exists(path):
             return
         try:
-            with open(path, "r", encoding="utf-8") as fh:
-                prev = json.load(fh)
-            self.ciclos = int(prev.get("ciclos", 0))
-            for k in FUNIL_KEYS:
-                self.funil[k] = int((prev.get("funil") or {}).get(k, 0))
-            self.ultimo_scan = prev.get("ultimoScan")
+            with open(path, "r", encoding="utf-8") as state_handle:
+                previous_state = json.load(state_handle)
+            self.ultimo_scan = previous_state.get("ultimoScan")
         except Exception:
-            pass   # estado corrompido: recomeça os contadores
+            pass   # estado corrompido: segue sem o último scan
+
+    def _restore_limit_stats(self):
+        """D-210: taxa de preenchimento acumulada entre processos (relida do log)."""
+        path = self._path(LIMIT_LOG)
+        if not os.path.exists(path):
+            return
+        with open(path, "r", encoding="utf-8", errors="replace") as limit_handle:
+            for line in limit_handle:
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                self._count_limit_row(row)
+
+    def _count_limit_row(self, row):
+        outcome = row.get("evento") if isinstance(row, dict) else None
+        if outcome == "colocada":
+            self.limit_stats["colocadas"] += 1
+        elif outcome == "preenchida":
+            self.limit_stats["preenchidas"] += 1
+            self.limit_stats["somaSegundosAteFill"] += float(_num(row.get("segundosAteFill")) or 0.0)
+        elif outcome == "expirada":
+            self.limit_stats["expiradas"] += 1
 
     @property
     def quote(self):
@@ -139,6 +168,13 @@ class PaperJournal:
 
     def on_scanned(self, coin):
         self._bump("moedas", "varridas")
+
+    def on_mining_skipped(self, scouts_without_mining, every_n_scouts):
+        """D-403: ciclo no cooldown da IA sem varredura (o radar anterior é mantido)."""
+        if self._cycle is None:
+            self.begin_cycle()
+        self._cycle["mineracaoPulada"] = True
+        self._set_result(f"AGUARDANDO COOLDOWN DA IA (varredura pulada {scouts_without_mining}/{every_n_scouts})")
 
     def on_coin_checked(self, coin, checks):
         """Radar: critérios do Porteiro de cada moeda neste ciclo (só leitura, não decide nada)."""
@@ -196,6 +232,63 @@ class PaperJournal:
                    detalhe=f"Venda {coin} ({raw_reason}) P/L {float(pl_pct):+.2f}%")
         self._set_result(f"VENDA {coin}: {motivo} ({float(pl_pct):+.2f}%)")
 
+    # ------------------------------------------------ entrada limit (D-210)
+    def _limit_row(self, outcome, coin, **fields):
+        now = float(self._clock())
+        row = {"hora": _iso(now), "epoch": now, "evento": outcome, "moeda": coin}
+        row.update({key: (_num(value) if key != "status" else value) for key, value in fields.items()})
+        self._append(LIMIT_LOG, row)
+        self._count_limit_row(row)
+        return row
+
+    def on_limit_placed(self, coin, signal_price, limit_price, quantity, placed_epoch, expires_epoch):
+        self._limit_row("colocada", coin, precoSinal=signal_price, precoLimite=limit_price, qtd=quantity,
+                        colocadaEpoch=placed_epoch, expiraEpoch=expires_epoch)
+        validity_minutes = (float(expires_epoch) - float(placed_epoch)) / 60.0
+        self.event("limite", moeda=coin, preco=limit_price,
+                   detalhe=(f"Ordem limit colocada: {quantity} {coin} @ {float(limit_price):.8g} "
+                            f"(sinal {float(signal_price):.8g}, válida {validity_minutes:.0f} min)"))
+        self._set_result(f"ORDEM LIMIT COLOCADA: {coin}")
+
+    def on_limit_filled(self, coin, limit_price, fill_price, seconds_to_fill, quantity):
+        self._limit_row("preenchida", coin, precoLimite=limit_price, precoFill=fill_price,
+                        segundosAteFill=seconds_to_fill, qtd=quantity)
+        self.event("limite", moeda=coin, preco=fill_price,
+                   detalhe=f"Ordem limit preenchida @ {float(fill_price):.8g} em {float(seconds_to_fill) / 60:.1f} min")
+
+    def on_limit_expired(self, coin, limit_price, lowest_seen=None, final_status="EXPIRED"):
+        self._limit_row("expirada", coin, precoLimite=limit_price, precoMinimoVisto=lowest_seen,
+                        status=str(final_status or "EXPIRED"))
+        lowest_text = f"; mínima vista {float(lowest_seen):.8g}" if _num(lowest_seen) is not None else ""
+        self.event("limite", moeda=coin, preco=limit_price,
+                   detalhe=f"Ordem limit {str(final_status or 'EXPIRED').lower()} sem fill{lowest_text}")
+        self._set_result(f"ORDEM LIMIT EXPIRADA: {coin}")
+
+    def limit_summary(self, strategy=None):
+        """Bloco ``entradaLimit`` do estado: contagens acumuladas e a ordem pendente."""
+        filled = self.limit_stats["preenchidas"]
+        resolved = filled + self.limit_stats["expiradas"]
+        pending_entry = getattr(strategy, "pending_limit_entry", None) if strategy is not None else None
+        pending_summary = None
+        if isinstance(pending_entry, dict):
+            pending_summary = {
+                "moeda": pending_entry.get("coin"),
+                "precoSinal": _num(pending_entry.get("signal_price")),
+                "precoLimite": _num(pending_entry.get("limit_price")),
+                "qtd": _num(pending_entry.get("quantity")),
+                "colocadaEpoch": _num(pending_entry.get("placed_at")),
+                "expiraEpoch": _num(pending_entry.get("expires_at")),
+                "bloqueadoUSDT": round(float(self.client.wallet.locked(self.quote)), 8),
+            }
+        return {
+            "colocadas": self.limit_stats["colocadas"],
+            "preenchidas": filled,
+            "expiradas": self.limit_stats["expiradas"],
+            "taxaPreenchimentoPct": round(filled / resolved * 100.0, 2) if resolved else None,
+            "tempoMedioAteFillSeg": round(self.limit_stats["somaSegundosAteFill"] / filled, 1) if filled else None,
+            "pendente": pending_summary,
+        }
+
     def on_error(self, message, coin=None):
         self.event("erro", moeda=coin, detalhe=message)
 
@@ -219,7 +312,8 @@ class PaperJournal:
                                     f"regime={cycle['bloqueadasRegime']} IA={cycle['enviadasIA']}/"
                                     f"{cycle['aprovadasIA']} → {resultado}"))
         state = self.write_state(strategy, now=now)
-        self._write_radar(now)
+        if not cycle.get("mineracaoPulada"):
+            self._write_radar(now)
         self._append("equity.jsonl", {"epoch": now, "equity": state["equity"], "usdt": state["usdt"],
                                       "posicao": round(state["equity"] - state["usdt"], 8)})
         pos = state["posicao"]
@@ -247,6 +341,9 @@ class PaperJournal:
             return "CICLO CONCLUÍDO"
         if getattr(strategy, "in_operation", False) and getattr(strategy, "current_operation_coin", None):
             return f"EM POSIÇÃO: {strategy.current_operation_coin} ({float(getattr(strategy, 'active_monitor_drop_pct', 0.0)):+.2f}%)"
+        pending_entry = getattr(strategy, "pending_limit_entry", None)
+        if isinstance(pending_entry, dict):
+            return f"ORDEM LIMIT PENDENTE: {pending_entry.get('coin')} @ {float(pending_entry.get('limit_price') or 0):.8g}"
         try:
             if (strategy.daily_profit_pct >= strategy.daily_profit_target_pct
                     or strategy.daily_trades >= strategy.max_daily_trades):
@@ -275,7 +372,8 @@ class PaperJournal:
     def snapshot(self, strategy=None, now=None):
         now = float(self._clock() if now is None else now)
         wallet = self.client.wallet
-        usdt = float(wallet.balance(self.quote))
+        # USDT livre + reservado por ordem limit aberta (D-210): a reserva continua sendo USDT
+        usdt = float(wallet.balance(self.quote)) + float(wallet.locked(self.quote))
         equity = usdt
         for asset, qty in wallet.exchange.balances.items():
             if asset != self.quote and qty > 0:
@@ -321,6 +419,7 @@ class PaperJournal:
             "posicao": posicao,
             "ultimoScan": self.ultimo_scan,
             "funil": dict(self.funil),
+            "entradaLimit": self.limit_summary(strategy),
         }
 
     def write_state(self, strategy=None, now=None):

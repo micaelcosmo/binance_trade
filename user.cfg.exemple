@@ -140,6 +140,11 @@ ai_cooldown_minutes=45
 # motor_cooldown_minutes_default = 15
 # Pausa (segundos) apos venda manual ou "+1 trade" pela UI.
 # ui_override_cooldown_seconds = 60
+# Fora de operacao e durante a pausa da IA/Porteiro, a varredura pesada do
+# mercado (klines de todas as moedas, que alimenta a lista quente/fria e o
+# dossie da UI) roda so 1 a cada N scouts (10 = corta ~90% das chamadas nessa
+# pausa). Com posicao aberta nada muda. 1 = varre todo scout (comportamento antigo).
+# cooldown_mining_every_n_scouts = 10
 #
 # --- Tamanho da posicao ---
 # Fracao do saldo livre usada em cada entrada (0.99 = 99%, all-in).
@@ -153,6 +158,16 @@ ai_cooldown_minutes=45
 # Roda o motor real com precos PUBLICOS da Binance, ordens/saldo SIMULADOS
 # (data/paper/carteira.json) e IA stub (sem Gemini). Nao usa as chaves acima.
 # Alternativa: variavel de ambiente PAPER=1 (a env tem prioridade; PAPER=0 desliga).
-# Saldo virtual inicial: env PAPER_SALDO_USDT (padrao 11). IA: env PAPER_AI=stub (unica opcao).
+# Saldo virtual inicial: env PAPER_SALDO_USDT (padrao 15; so vale ao CRIAR a carteira).
+# IA: env PAPER_AI=stub (unica opcao).
 # Detalhes: binance_trade_bot/paper/README.md
 # paper_mode = false
+#
+# Entrada limit (D-210) — SO NO MODO PAPEL, ligada por padrao para medir o fill real:
+# em vez de comprar a mercado, coloca uma compra limit X% abaixo do preco do sinal,
+# valida por N segundos; enquanto pendente nao abre outra entrada; se expirar, volta
+# a procurar. No modo real estas chaves sao IGNORADAS (entrada sempre a mercado) e,
+# se limit_entry_enabled = true estiver escrito aqui fora do papel, o motor avisa no log.
+# limit_entry_enabled = true
+# limit_entry_offset_pct = 0.6
+# limit_entry_validity_seconds = 3600

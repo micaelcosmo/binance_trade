@@ -12,8 +12,9 @@ A env tem prioridade (``PAPER=0`` desliga mesmo com o cfg ligado).
 import os
 
 PAPER_DIR = os.path.join("data", "paper")
-# Patrimônio inicial padrão dos testes em papel (pedido do Micael, 2026-11-11).
-DEFAULT_PAPER_SALDO_USDT = 11.0
+# Patrimônio inicial padrão dos testes em papel (D-405, 2026-11-15: era 11).
+# Só vale ao CRIAR a carteira (data/paper/carteira.json existente é recarregada).
+DEFAULT_PAPER_SALDO_USDT = 15.0
 TRUTHY = {"1", "true", "yes", "sim", "on"}
 FALSY = {"0", "false", "no", "nao", "não", "off"}
 

@@ -67,8 +67,6 @@ class Strategy:
         self.active_dynamic_stop_loss = 0.0
         self.active_monitor_drop_pct = 0.0 
         
-        self.maximum_hold_time_seconds = 7200      
-        
         self.current_date = datetime.now().strftime("%Y-%m-%d")
         self.daily_profit_pct = 0.0
         self.daily_trades = 0
@@ -82,7 +80,21 @@ class Strategy:
         self.peak_profit_pct = 0.0   
         self.trades_won = 0           
         self.trades_lost = 0          
+        # D-401: moeda/quantidade da operacao do bot, persistidas no estado. A
+        # recuperacao so assume a moeda registrada; sem registro (estado ausente
+        # ou antigo) cai no fallback "compra recente via get_my_trades".
+        self.registered_operation_coin = None
+        self.registered_operation_quantity = 0.0
+        self.operation_registry_known = False
+        self.legacy_state_buy_price = 0.0     # active_buy_price do estado antigo (confirma o fallback)
+        self._legacy_recovery_rejected_coins = set()
+        self._recovery_ignored_logged_coins = set()
+        # D-403: scouts seguidos sem mineracao durante o cooldown da IA.
+        self.cooldown_scouts_without_mining = 0
+        # D-210: entrada limit pendente (so modo papel; sempre None no real).
+        self.pending_limit_entry = None
         self._load_state() 
+        self._warn_limit_entry_outside_paper()
         
         self.active_current_price = 0.0
         self.active_target_price = 0.0
@@ -137,6 +149,16 @@ class Strategy:
                     self.active_dynamic_stop_loss = state_data.get("active_dynamic_stop_loss", 0.0)
                     self.motor_cooldown_minutes = state_data.get("motor_cooldown_minutes", self.params.motor_cooldown_minutes_default)
                     self.bollinger_std = state_data.get("bollinger_std", self.params.bollinger_std_default)
+                    # D-401: chave presente = estado novo (registro confiavel, mesmo que vazio).
+                    if "operation_coin" in state_data:
+                        self.operation_registry_known = True
+                        self.registered_operation_coin = state_data.get("operation_coin") or None
+                        self.registered_operation_quantity = float(state_data.get("operation_quantity", 0.0) or 0.0)
+                    else:
+                        self.legacy_state_buy_price = float(state_data.get("active_buy_price", 0.0) or 0.0)
+                    # D-210: ordem limit pendente so e recarregada no modo papel (fail-closed no real).
+                    if self._is_paper_mode():
+                        self.pending_limit_entry = state_data.get("pending_limit_entry") or None
                     
                     saved_date = state_data.get("current_date", "")
                     if saved_date == datetime.now().strftime("%Y-%m-%d"):
@@ -151,7 +173,7 @@ class Strategy:
 
     def _save_state(self):
         try:
-            atomic_write_json(self._state_path("profit_gain_state.json"), {
+            state_payload = {
                 "operation_start_time": self.operation_start_time,
                 "last_switch_time": self.last_switch_time,
                 "active_altcoin_quantity": self.active_altcoin_quantity,
@@ -168,9 +190,49 @@ class Strategy:
                 "max_daily_trades": self.max_daily_trades,
                 "motor_cooldown_minutes": self.motor_cooldown_minutes,
                 "bollinger_std": self.bollinger_std
-            })
+            }
+            # D-401: o registro so e gravado depois de conhecido (estado novo ou
+            # operacao aberta/fechada pelo bot); estado antigo continua sem a chave
+            # ate la, para o fallback por get_my_trades valer apos um reinicio.
+            if self.operation_registry_known:
+                state_payload["operation_coin"] = self.registered_operation_coin
+                state_payload["operation_quantity"] = self.registered_operation_quantity
+            if self.pending_limit_entry:
+                state_payload["pending_limit_entry"] = self.pending_limit_entry
+            atomic_write_json(self._state_path("profit_gain_state.json"), state_payload)
         except Exception as write_error:
             self.system_logger.error(f"Erro ao salvar estado local: {write_error}")
+
+    def _register_operation(self, coin_symbol, coin_quantity):
+        """D-401: registra a moeda/quantidade que o bot opera (persistida no proximo _save_state)."""
+        self.registered_operation_coin = coin_symbol
+        self.registered_operation_quantity = float(coin_quantity or 0.0)
+        self.operation_registry_known = True
+
+    def _clear_operation_registry(self):
+        """D-401: operacao encerrada; nenhum saldo da carteira pertence mais ao bot."""
+        self.registered_operation_coin = None
+        self.registered_operation_quantity = 0.0
+        self.operation_registry_known = True
+
+    def _is_paper_mode(self):
+        """Modo papel exige as DUAS marcas: Config.PAPER_MODE e o PaperClient.
+        Qualquer duvida = modo real (fail-closed)."""
+        return (getattr(self.system_configuration, "PAPER_MODE", False) is True
+                and getattr(self.binance_client, "paper", False) is True)
+
+    def _limit_entry_active(self):
+        """D-210: entrada limit so no modo papel. No real, sempre False."""
+        return bool(self.params.limit_entry_enabled) and self._is_paper_mode()
+
+    def _warn_limit_entry_outside_paper(self):
+        """Aviso unico se alguem ligou explicitamente a entrada limit fora do papel."""
+        explicit_keys = getattr(self.system_configuration, "PROFIT_GAIN_EXPLICIT_KEYS", None) or ()
+        if (not self._is_paper_mode() and self.params.limit_entry_enabled
+                and "limit_entry_enabled" in explicit_keys):
+            self.system_logger.warning(
+                "⚠️ [ENTRADA LIMIT] limit_entry_enabled=true é só para o modo papel (D-210). "
+                "No modo real o parâmetro é ignorado: a entrada continua a mercado.")
 
     def _check_daily_reset(self):
         today_date = datetime.now().strftime("%Y-%m-%d")
@@ -300,6 +362,7 @@ class Strategy:
             self.chart_data_cache = []
             self.active_dynamic_stop_loss = 0.0
             self.current_coin_change_pct = 0.0
+            self._clear_operation_registry()
             
             self.ai_cooldown_until = time.time() + self.params.ui_override_cooldown_seconds
             self._save_state()
@@ -367,6 +430,127 @@ class Strategy:
         except Exception as history_error:
             self.system_logger.error(f"Erro ao buscar historico: {history_error}")
         return 0.0, 0.0
+
+    # D-401 fallback B: o ultimo trade do par e uma COMPRA e (a) foi feita ha no
+    # maximo 72 h ou (b) tem o mesmo preco (±0,5%) do active_buy_price que o estado
+    # antigo guardou (a versao antiga zera esse campo ao fechar a operacao, entao
+    # preco igual = compra do proprio bot). So vale sem registro no estado.
+    LEGACY_RECOVERY_MAX_BUY_AGE_SECONDS = 72 * 3600
+    LEGACY_RECOVERY_PRICE_TOLERANCE = 0.005
+
+    def _wallet_positions(self, balances_dict, first_coin=None):
+        """Moedas da carteira com valor >= min_position_value, como (moeda, qtd, valor).
+
+        Ordem do scan antigo (BTC primeiro, depois a lista suportada); ``first_coin``
+        (a moeda registrada) entra na frente mesmo fora da lista. Falha de preco
+        de uma moeda = moeda ignorada neste ciclo.
+        """
+        coin_scan_order = []
+        for check_coin in ([first_coin] if first_coin else []) + ["BTC"] + list(self.system_configuration.SUPPORTED_COIN_LIST):
+            if check_coin and check_coin != self.base_coin and check_coin not in coin_scan_order:
+                coin_scan_order.append(check_coin)
+        wallet_positions = []
+        for check_coin in coin_scan_order:
+            coin_quantity = balances_dict.get(check_coin, 0.0)
+            if coin_quantity <= 0:
+                continue
+            try:
+                ticker_data = self.binance_client.get_symbol_ticker(symbol=f"{check_coin}{self.base_coin}")
+                converted_value = coin_quantity * float(ticker_data['price'])
+            except Exception:
+                continue
+            if converted_value >= self.params.min_position_value:
+                wallet_positions.append((check_coin, coin_quantity, converted_value))
+        return wallet_positions
+
+    def _has_recent_buy(self, coin_symbol):
+        """True/False se o historico confirma (ou nao) a compra do bot; None se a consulta falhou.
+
+        Degrada com seguranca: cliente sem ``get_my_trades`` (ou que bloqueia o
+        endpoint), resposta vazia ou em formato inesperado = nao confirma.
+        """
+        try:
+            recent_trades = self.binance_client.get_my_trades(symbol=f"{coin_symbol}{self.base_coin}", limit=5)
+        except Exception as history_error:
+            self.system_logger.warning(f"⚠️ Recuperação de Estado: histórico de {coin_symbol} indisponível ({history_error}).")
+            return None
+        try:
+            if not isinstance(recent_trades, (list, tuple)) or not recent_trades:
+                return False
+            last_trade = recent_trades[-1]
+            if not last_trade.get('isBuyer'):
+                return False
+            trade_age_seconds = time.time() - int(last_trade['time']) / 1000.0
+            if 0 <= trade_age_seconds <= self.LEGACY_RECOVERY_MAX_BUY_AGE_SECONDS:
+                return True
+            legacy_buy_price = float(self.legacy_state_buy_price or 0.0)
+            trade_price = float(last_trade.get('price', 0) or 0)
+            return (legacy_buy_price > 0 and trade_price > 0
+                    and abs(trade_price - legacy_buy_price) <= legacy_buy_price * self.LEGACY_RECOVERY_PRICE_TOLERANCE)
+        except Exception:
+            return False
+
+    def _recover_operation_from_wallet(self, balances_dict):
+        """Recuperacao de estado com USDT < min_position_value (D-401).
+
+        - Estado com registro (``operation_coin``): so assume a moeda registrada,
+          se ainda houver saldo dela; sem saldo, encerra o registro.
+        - Estado ausente/antigo (sem a chave): so assume moeda cuja compra e
+          confirmada por ``get_my_trades`` (fallback B: compra <= 72 h ou ao preco
+          do active_buy_price antigo); nada confirmado = nada assumido.
+        Demais saldos ficam intocados e sao logados (uma vez por moeda por processo).
+        """
+        registered_coin = self.registered_operation_coin if self.operation_registry_known else None
+        wallet_positions = self._wallet_positions(balances_dict, first_coin=registered_coin)
+        assumed_position = None
+        recovery_source = ""
+
+        if self.operation_registry_known:
+            if registered_coin:
+                assumed_position = next((position for position in wallet_positions if position[0] == registered_coin), None)
+                recovery_source = "moeda registrada no estado"
+                if assumed_position is None:
+                    self.system_logger.info(f"🔄 Recuperação de Estado: {registered_coin} estava registrada, mas sem saldo "
+                                            f"relevante na carteira. Operação considerada encerrada.")
+                    self._clear_operation_registry()
+                    self._save_state()
+        else:
+            for coin_symbol, coin_quantity, converted_value in wallet_positions:
+                if coin_symbol in self._legacy_recovery_rejected_coins:
+                    continue
+                recent_buy_confirmed = self._has_recent_buy(coin_symbol)
+                if recent_buy_confirmed:
+                    assumed_position = (coin_symbol, coin_quantity, converted_value)
+                    recovery_source = "estado sem registro; compra do bot confirmada no histórico"
+                    break
+                if recent_buy_confirmed is False:
+                    self._legacy_recovery_rejected_coins.add(coin_symbol)
+
+        for coin_symbol, coin_quantity, converted_value in wallet_positions:
+            if assumed_position and coin_symbol == assumed_position[0]:
+                continue
+            if coin_symbol not in self._recovery_ignored_logged_coins:
+                self._recovery_ignored_logged_coins.add(coin_symbol)
+                self.system_logger.info(f"🔒 Recuperação de Estado: saldo de {coin_symbol} ({coin_quantity:.8g} ≈ "
+                                        f"{converted_value:.2f} {self.base_coin}) não é operação do bot. Mantido intocado.")
+
+        if assumed_position is None:
+            return False
+
+        coin_symbol, coin_quantity, converted_value = assumed_position
+        if self.registered_operation_quantity > 0 and abs(coin_quantity - self.registered_operation_quantity) > self.registered_operation_quantity * 0.01:
+            self.system_logger.info(f"🔄 Recuperação de Estado: saldo atual de {coin_symbol} ({coin_quantity:.8g}) difere da "
+                                    f"quantidade registrada ({self.registered_operation_quantity:.8g}).")
+        self.system_logger.info(f"🔄 Recuperação de Estado: Assumindo controle de {coin_symbol} ({recovery_source}).")
+        self.in_operation = True
+        self.current_operation_coin = coin_symbol
+        self.active_altcoin_quantity = coin_quantity
+        if getattr(self, 'operation_start_time', 0.0) == 0.0:
+            self.operation_start_time = time.time()
+            self.last_switch_time = time.time()
+        self._register_operation(coin_symbol, coin_quantity)
+        self._save_state()
+        return True
 
     def get_precision_filters(self, target_symbol):
         try:
@@ -662,6 +846,7 @@ class Strategy:
             
             self.operation_start_time = time.time()
             self.active_altcoin_quantity = float(sell_qty_str)
+            self._register_operation(coin_symbol, self.active_altcoin_quantity)
             self.active_buy_price = executed_buy_price
             self.peak_profit_pct = 0.0
             self.active_target_price = executed_buy_price * (1 + (self.trailing_activation_pct / 100))
@@ -744,6 +929,7 @@ class Strategy:
             self.chart_data_cache = []
             self.active_dynamic_stop_loss = 0.0
             self.current_coin_change_pct = 0.0
+            self._clear_operation_registry()
             self._save_state()
             return {"status": "closed"}
 
@@ -832,6 +1018,7 @@ class Strategy:
             self.chart_data_cache = []
             self.active_dynamic_stop_loss = 0.0
             self.current_coin_change_pct = 0.0
+            self._clear_operation_registry()
             self._save_state()
             return {"status": "sold"}
 
@@ -842,7 +1029,171 @@ class Strategy:
             "locked_time_hours": locked_time_hours,
         }
 
+    def _should_mine_this_cycle(self, balances_dict):
+        """D-403: decide se este scout roda a mineracao pesada de klines.
+
+        Sempre minera com posicao aberta, fora do cooldown da IA e quando pode
+        haver recuperacao de estado (bridge < min_position_value), para Tribunal e
+        recuperacao nao mudarem. No cooldown, minera 1 a cada N scouts (hot/cold e
+        dossie da UI atualizados nesses ciclos); N = 1 equivale ao comportamento antigo.
+        """
+        if (self.in_operation or time.time() >= self.ai_cooldown_until
+                or balances_dict.get(self.base_coin, 0.0) < self.params.min_position_value):
+            self.cooldown_scouts_without_mining = 0
+            return True
+        self.cooldown_scouts_without_mining += 1
+        if self.cooldown_scouts_without_mining >= max(1, int(self.params.cooldown_mining_every_n_scouts)):
+            self.cooldown_scouts_without_mining = 0
+            return True
+        return False
+
+    # ------------------------------------------- D-210: entrada limit (so papel)
+    LIMIT_ENTRY_STALE_GRACE_SECONDS = 300   # ordem vencida sem confirmacao: desiste apos 5 min
+
+    def place_limit_entry(self, coin_symbol, signal_price, calculated_atr_stop):
+        """Coloca a compra limit ``limit_entry_offset_pct`` abaixo do preco do sinal,
+        valida por ``limit_entry_validity_seconds``. So e chamada no modo papel.
+
+        Mesmas regras de saldo da entrada a mercado (min_entry_balance e fracao do
+        saldo); o cliente papel recusa notional < 5 USDT. Retorna True se colocou.
+        """
+        if not self._limit_entry_active():   # defesa extra: nunca no modo real
+            return False
+        market_symbol = f"{coin_symbol}{self.base_coin}"
+        available_base_balance = self._get_balance(self.base_coin, free_only=True)
+        if available_base_balance < self.params.min_entry_balance:
+            self.system_logger.warning(f"⚠️ VETO DA CORRETORA: A IA aprovou {coin_symbol}, mas seu saldo livre de {self.base_coin} é ${available_base_balance:.2f} (Mínimo Binance: $5.10).")
+            return False
+
+        try:
+            tick_size_val, step_size_val = self.get_precision_filters(market_symbol)
+            offset_pct = float(self.params.limit_entry_offset_pct)
+            validity_seconds = float(self.params.limit_entry_validity_seconds)
+            limit_price_str = self.format_decimal(float(signal_price) * (1 - offset_pct / 100), tick_size_val)
+            limit_price = float(limit_price_str)
+            if limit_price <= 0:
+                self.system_logger.error(f"❌ [PAPEL] Preço limit inválido para {market_symbol} (sinal {signal_price}).")
+                return False
+            quote_budget = available_base_balance * self.params.entry_balance_fraction
+            quantity_str = self.format_decimal(quote_budget / limit_price, step_size_val)
+
+            self.system_logger.info(f"📌 [PAPEL] ENTRADA LIMIT: {market_symbol} {quantity_str} @ {limit_price_str} "
+                                    f"(-{offset_pct:.2f}% do sinal {float(signal_price):.8g}, válida {validity_seconds / 60:.0f} min)")
+            order_response = self.binance_client.create_order(
+                symbol=market_symbol, side=SIDE_BUY, type=ORDER_TYPE_LIMIT, timeInForce=TIME_IN_FORCE_GTC,
+                quantity=quantity_str, price=limit_price_str, expireAfterSeconds=validity_seconds)
+        except Exception as order_error:
+            self.system_logger.error(f"❌ [PAPEL] Ordem limit recusada para {market_symbol}: {order_error}")
+            return False
+
+        order_response = order_response if isinstance(order_response, dict) else {}
+        placed_at = float(order_response.get("time", 0) or 0) / 1000.0 or time.time()
+        expires_at = float(order_response.get("expireTime", 0) or 0) / 1000.0 or (placed_at + validity_seconds)
+        self.pending_limit_entry = {
+            "coin": coin_symbol,
+            "symbol": market_symbol,
+            "order_id": order_response.get("orderId"),
+            "signal_price": float(signal_price),
+            "limit_price": limit_price,
+            "quantity": float(quantity_str),
+            "stop_atr": float(calculated_atr_stop),
+            "placed_at": placed_at,
+            "expires_at": expires_at,
+        }
+        self._save_state()
+        self._journal_event("on_limit_placed", coin_symbol, float(signal_price), limit_price,
+                            float(quantity_str), placed_at, expires_at)
+        self.system_status_ui = f"Ordem limit pendente em {coin_symbol}"
+        return True
+
+    def _process_pending_limit_entry(self):
+        """Consulta a ordem limit pendente: preenchida → abre a operacao; expirada
+        ou cancelada → limpa e volta a procurar; aberta → segue esperando.
+
+        Retorna "filled", "expired" ou "pending". Falha de consulta = "pending".
+        """
+        pending_entry = self.pending_limit_entry
+        if not pending_entry:
+            return None
+        if not self._is_paper_mode():   # estado de papel nunca vale no real
+            self.pending_limit_entry = None
+            return "expired"
+        expires_at = float(pending_entry.get("expires_at", 0.0) or 0.0)
+        try:
+            order_info = self.binance_client.get_order(symbol=pending_entry["symbol"], orderId=pending_entry["order_id"])
+            order_status = str(order_info.get("status", "")).upper()
+        except Exception as query_error:
+            self.system_logger.error(f"[PAPEL] Falha ao consultar a ordem limit de {pending_entry.get('symbol')}: {query_error}")
+            order_info, order_status = {}, "UNKNOWN"
+
+        if order_status == "FILLED":
+            self._finalize_limit_entry(pending_entry, order_info)
+            return "filled"
+        if order_status in ("EXPIRED", "CANCELED", "REJECTED"):
+            self.system_logger.info(f"⌛ [PAPEL] Ordem limit de {pending_entry['coin']} @ {float(pending_entry['limit_price']):.8g} "
+                                    f"{order_status.lower()} sem preenchimento. Voltando a procurar entradas.")
+            self._journal_event("on_limit_expired", pending_entry["coin"], pending_entry["limit_price"],
+                                order_info.get("lowestPriceSeen"), order_status)
+            self.pending_limit_entry = None
+            self._save_state()
+            return "expired"
+        if time.time() >= expires_at:
+            # validade vencida e a exchange ainda diz aberta (ou nao respondeu): cancela;
+            # o proximo ciclo confirma. Depois da carencia, desiste da ordem.
+            try:
+                self.binance_client.cancel_order(symbol=pending_entry["symbol"], orderId=pending_entry["order_id"])
+            except Exception as cancel_error:
+                self.system_logger.error(f"[PAPEL] Falha ao cancelar a ordem limit vencida: {cancel_error}")
+            if time.time() >= expires_at + self.LIMIT_ENTRY_STALE_GRACE_SECONDS:
+                self.system_logger.warning(f"⌛ [PAPEL] Ordem limit de {pending_entry['coin']} sem confirmação "
+                                           f"{self.LIMIT_ENTRY_STALE_GRACE_SECONDS / 60:.0f} min após a validade: descartada.")
+                self._journal_event("on_limit_expired", pending_entry["coin"], pending_entry["limit_price"],
+                                    None, order_status or "UNKNOWN")
+                self.pending_limit_entry = None
+                self._save_state()
+                return "expired"
+        return "pending"
+
+    def _finalize_limit_entry(self, pending_entry, order_info):
+        """Ordem limit preenchida: mesmo pos-compra da entrada a mercado."""
+        coin_symbol = pending_entry["coin"]
+        market_symbol = pending_entry["symbol"]
+        executed_buy_price = self._extract_avg_fill_price(order_info, pending_entry["limit_price"])
+        fill_epoch = float(order_info.get("updateTime", 0) or 0) / 1000.0 or time.time()
+        seconds_to_fill = max(0.0, fill_epoch - float(pending_entry.get("placed_at", fill_epoch)))
+        self.pending_limit_entry = None
+
+        ignore_tick, step_size_val = self.get_precision_filters(market_symbol)
+        purchased_coin_balance = self._get_balance(coin_symbol)
+        sell_qty_str = self.format_decimal(max(purchased_coin_balance, 0.0), step_size_val)
+        calculated_atr_stop = float(pending_entry.get("stop_atr", 0.0))
+        self._journal_event("on_limit_filled", coin_symbol, pending_entry["limit_price"], executed_buy_price,
+                            seconds_to_fill, float(sell_qty_str))
+
+        self.system_logger.info(f"✅ [PAPEL] Ordem limit de {coin_symbol} preenchida @ {executed_buy_price:.8g} em "
+                                f"{seconds_to_fill / 60:.1f} min. Armando Trailing Stop invisível (+{self.trailing_activation_pct:.2f}%) | Stop Tolerante: -{calculated_atr_stop:.2f}%")
+        self.in_operation = True
+        self.current_operation_coin = coin_symbol
+        self.operation_start_time = time.time()
+        self.active_altcoin_quantity = float(sell_qty_str)
+        self._register_operation(coin_symbol, self.active_altcoin_quantity)
+        self.active_buy_price = executed_buy_price
+        self.peak_profit_pct = 0.0
+        self.active_target_price = executed_buy_price * (1 + (self.trailing_activation_pct / 100))
+        self.active_dynamic_stop_loss = calculated_atr_stop
+        self.last_switch_time = time.time()
+        self.current_coin_change_pct = 0.0
+        self.active_current_price = executed_buy_price
+        self.operation_time_string = "0h 0m"
+        self._save_state()
+        self._journal_event("on_buy", coin_symbol, executed_buy_price, self.active_altcoin_quantity, calculated_atr_stop)
+
     def scan_market(self):
+        # D-210 (so papel): resolve a entrada limit pendente antes de tudo. Se
+        # preencheu, o ciclo segue ja em operacao (stops avaliados abaixo).
+        if self.pending_limit_entry and not self.in_operation:
+            self._process_pending_limit_entry()
+
         if not self.in_operation:
             if self.daily_profit_pct >= self.daily_profit_target_pct or self.daily_trades >= self.max_daily_trades:
                 time_now = datetime.now()
@@ -879,7 +1230,14 @@ class Strategy:
 
         self.system_status_ui = "Minerando métricas do mercado..."
 
-        for check_coin in self.system_configuration.SUPPORTED_COIN_LIST:
+        # D-403: no cooldown da IA e fora de operacao, minera so 1 a cada N scouts.
+        mine_this_cycle = self._should_mine_this_cycle(balances_dict)
+        if not mine_this_cycle:
+            self._journal_event("on_mining_skipped", self.cooldown_scouts_without_mining,
+                                int(self.params.cooldown_mining_every_n_scouts))
+        coins_to_mine = self.system_configuration.SUPPORTED_COIN_LIST if mine_this_cycle else []
+
+        for check_coin in coins_to_mine:
             if check_coin == self.base_coin: continue
             
             market_symbol = f"{check_coin}{self.base_coin}"
@@ -948,8 +1306,9 @@ class Strategy:
                 except Exception:
                     pass
 
-        self.hot_cache = sorted(temp_hot_list)
-        self.cold_cache = sorted(temp_cold_list)
+        if mine_this_cycle:
+            self.hot_cache = sorted(temp_hot_list)
+            self.cold_cache = sorted(temp_cold_list)
         
         if not self.in_operation and dossier_cache:
             self.last_dossier = dossier_cache
@@ -961,24 +1320,7 @@ class Strategy:
             base_coin_balance = balances_dict.get(self.base_coin, 0.0)
             
             if base_coin_balance < self.params.min_position_value:
-                coin_scan_order = ["BTC"] + [check_coin for check_coin in self.system_configuration.SUPPORTED_COIN_LIST if check_coin not in ["BTC", self.base_coin]]
-                for check_coin in coin_scan_order:
-                    coin_qty = balances_dict.get(check_coin, 0.0)
-                    if coin_qty > 0:
-                        try:
-                            ticker_data = self.binance_client.get_symbol_ticker(symbol=f"{check_coin}{self.base_coin}")
-                            converted_usd_val = coin_qty * float(ticker_data['price'])
-                            if converted_usd_val >= self.params.min_position_value:
-                                self.system_logger.info(f"🔄 Recuperação de Estado: Assumindo controle de {check_coin}.")
-                                self.in_operation = True
-                                self.current_operation_coin = check_coin
-                                self.active_altcoin_quantity = coin_qty
-                                if getattr(self, 'operation_start_time', 0.0) == 0.0:
-                                    self.operation_start_time = time.time()
-                                    self.last_switch_time = time.time()
-                                self._save_state()
-                                break
-                        except Exception: pass
+                self._recover_operation_from_wallet(balances_dict)
 
         if self.in_operation:
             market_symbol = f"{self.current_operation_coin}{self.base_coin}"
@@ -1095,6 +1437,7 @@ class Strategy:
                                             
                                         self.last_switch_time = time.time()
                                         self.in_operation = False 
+                                        self._clear_operation_registry()
                                         self._save_state()
                                             
                                         if target_swap_price > 0 and self.execute_real_trade(winning_swap_coin, target_swap_price, target_swap_stop_atr):
@@ -1115,8 +1458,16 @@ class Strategy:
                 self.system_logger.error(f"Exceção capturada no monitoramento dinâmico: {monitoring_error}")
 
         else:
+            # D-210 (so papel): com ordem limit pendente, nenhuma entrada nova.
+            if self.pending_limit_entry:
+                minutes_left = max(0.0, (float(self.pending_limit_entry.get("expires_at", 0.0)) - time.time()) / 60.0)
+                self.system_status_ui = f"Ordem limit pendente em {self.pending_limit_entry.get('coin')} ({minutes_left:.0f} min restantes)"
+                return
+
             current_time = time.time()
-            if current_time < self.ai_cooldown_until:
+            # D-403: ciclo sem mineracao nunca chega a IA (nem vira veto do Porteiro),
+            # mesmo que o cooldown tenha acabado entre a decisao e este ponto.
+            if current_time < self.ai_cooldown_until or not mine_this_cycle:
                 self.system_status_ui = "Aguardando próxima análise..."
                 return
 
@@ -1157,10 +1508,14 @@ class Strategy:
                         target_price = chosen_asset['current_price']
                         target_stop_atr = chosen_asset['suggested_atr_stop_loss']
                         
-                        trade_executed = self.execute_real_trade(ai_winning_coin, target_price, target_stop_atr)
-                        if trade_executed:
-                            self.in_operation = True
-                            self.current_operation_coin = ai_winning_coin
+                        if self._limit_entry_active():
+                            # D-210: so no modo papel (no real _limit_entry_active() e sempre False)
+                            self.place_limit_entry(ai_winning_coin, target_price, target_stop_atr)
+                        else:
+                            trade_executed = self.execute_real_trade(ai_winning_coin, target_price, target_stop_atr)
+                            if trade_executed:
+                                self.in_operation = True
+                                self.current_operation_coin = ai_winning_coin
                 else:
                     first_line_reason = ai_decision_summary.split('\n')[0] if ai_decision_summary else "Veto de entrada."
                     self.last_ai_verdict = f"🛑 MERCADO VETADO: {first_line_reason}"

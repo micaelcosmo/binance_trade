@@ -4,7 +4,8 @@ Todos os números mágicos de decisão e risco que antes estavam fixos em
 ``profit_gain_strategy.py`` vivem aqui como campos de ``ProfitGainParams``.
 Os DEFAULTS são exatamente os valores que o motor usava antes da extração —
 nenhuma mudança de comportamento implícita. Valores calibrados (UNIT-010/012)
-só entram como default novo com aprovação do Micael.
+só entram como default novo com aprovação do Micael (já aprovados: D-403
+``cooldown_mining_every_n_scouts`` e D-210 entrada limit, esta só no papel).
 
 Fontes de valor, em ordem de precedência (a última vence):
   1. defaults desta dataclass;
@@ -68,11 +69,22 @@ class ProfitGainParams:
     max_daily_trades: int = 3                # limite de trades por dia
     motor_cooldown_minutes_default: int = 15  # cooldown após veto do Porteiro (flag cooldown da UI sobrescreve)
     ui_override_cooldown_seconds: float = 60.0  # pausa após venda manual / +1 trade
+    # D-403: fora de operação e no cooldown da IA, a mineração pesada de klines
+    # (hot/cold e dossiê da UI) roda só 1 a cada N scouts. 1 = todo scout (antigo).
+    cooldown_mining_every_n_scouts: int = 10
 
     # ------------------------------------------------------------ Tamanho
     entry_balance_fraction: float = 0.99     # fração do saldo livre usada na entrada (all-in)
     min_entry_balance: float = 5.1           # saldo mínimo da bridge para tentar comprar
     min_position_value: float = 5.0          # valor mínimo (bridge) para considerar posição viva
+
+    # ------------------------------------- Entrada limit (D-210, SÓ PAPEL)
+    # No modo papel a entrada vira ordem limit X% abaixo do preço do sinal,
+    # válida por N segundos (mede o fill real). No modo real é IGNORADO:
+    # a entrada continua a mercado (fail-closed).
+    limit_entry_enabled: bool = True
+    limit_entry_offset_pct: float = 0.6
+    limit_entry_validity_seconds: float = 3600.0
 
     @property
     def golden_rule_cooldown_seconds(self) -> float:
@@ -108,9 +120,12 @@ _BOUNDS = {
     "max_daily_trades": (0, 1000),
     "motor_cooldown_minutes_default": (0, 24 * 60),
     "ui_override_cooldown_seconds": (0.0, 86400.0),
+    "cooldown_mining_every_n_scouts": (1, 10000),
     "entry_balance_fraction": (0.01, 1.0),
     "min_entry_balance": (0.0, 1e9),
     "min_position_value": (0.0, 1e9),
+    "limit_entry_offset_pct": (0.0, 50.0),
+    "limit_entry_validity_seconds": (60.0, 7 * 86400.0),
 }
 
 # Chaves legadas de [binance_user_config] → atributo homônimo em Config.

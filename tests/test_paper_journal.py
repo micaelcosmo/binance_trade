@@ -40,7 +40,11 @@ ESTADO_SCHEMA = {
     "pid": int, "saldoInicialUSDT": float, "usdt": NUM, "equity": NUM, "pnlPct": NUM,
     "trades": int, "ganhos": int, "perdas": int, "ciclos": int,
     "posicao": (dict, type(None)), "ultimoScan": (dict, type(None)), "funil": dict,
+    "entradaLimit": dict,                                   # D-210 (T-131)
 }
+ENTRADA_LIMIT_SCHEMA = {"colocadas": int, "preenchidas": int, "expiradas": int,
+                        "taxaPreenchimentoPct": (float, int, type(None)),
+                        "tempoMedioAteFillSeg": (float, int, type(None)), "pendente": (dict, type(None))}
 POSICAO_SCHEMA = {"moeda": str, "simbolo": str, "qtd": NUM, "precoCompra": NUM, "precoAtual": NUM,
                   "alvo": NUM, "stop": NUM, "disaster": NUM, "pico": NUM, "plPct": NUM, "desdeEpoch": NUM}
 SCAN_SCHEMA = {"epoch": NUM, "moedas": int, "candidatas": int, "bloqueadasRegime": int,
@@ -71,6 +75,7 @@ def check_estado(path):
     check_schema(estado, ESTADO_SCHEMA, "estado")
     assert estado["modo"] == "papel" and estado["ia"] == "stub"
     check_schema(estado["funil"], FUNIL_SCHEMA, "funil")
+    check_schema(estado["entradaLimit"], ENTRADA_LIMIT_SCHEMA, "entradaLimit")
     if estado["posicao"] is not None:
         check_schema(estado["posicao"], POSICAO_SCHEMA, "posicao")
     if estado["ultimoScan"] is not None:
@@ -280,20 +285,35 @@ def test_full_cycle_writes_contract_journal(make_strategy, work_dir, monkeypatch
     assert precos[0]["moeda"] == "ETH"
 
 
-def test_counters_restore_after_restart(work_dir):
+def test_counters_reset_each_process_but_wallet_and_history_persist(work_dir):
+    """D-502: funil/ciclos zerados a cada processo; carteira, trades e eventos ficam."""
     paper_dir = os.path.join("data", "paper")
-    wallet = PaperWallet(os.path.join(paper_dir, "carteira.json"), saldo_usdt=1000.0)
-    client = PaperClient(FakePublic({}, {}), wallet)
-    j1 = PaperJournal(client, base_dir=paper_dir)
-    j1.begin_cycle()
-    j1.on_scanned("ETH")
-    j1.on_candidate("ETH", 1.0)
-    j1.end_cycle(None)
+    wallet_path = os.path.join(paper_dir, "carteira.json")
+    wallet = PaperWallet(wallet_path, saldo_usdt=1000.0)
+    client = PaperClient(FakePublic({"ETHUSDT": 100.0}, {}), wallet)
+    client.create_order(symbol="ETHUSDT", side="BUY", type="MARKET", quoteOrderQty="300")
+    first_journal = PaperJournal(client, base_dir=paper_dir)
+    first_journal.begin_cycle()
+    first_journal.on_scanned("ETH")
+    first_journal.on_candidate("ETH", 1.0)
+    first_journal.end_cycle(None)
     estado = check_estado(os.path.join(paper_dir, "estado.json"))
     assert estado["posicao"] is None and estado["ultimoScan"]["resultado"]
+    assert estado["ciclos"] == 1 and estado["funil"]["varridas"] == 1
+    events_before = read_jsonl(os.path.join(paper_dir, "eventos.jsonl"))
 
-    j2 = PaperJournal(client, base_dir=paper_dir)
-    assert j2.ciclos == 1 and j2.funil["varridas"] == 1 and j2.funil["candidatas"] == 1
+    reborn_wallet = PaperWallet(wallet_path, saldo_usdt=15.0)            # novo processo
+    second_journal = PaperJournal(PaperClient(FakePublic({"ETHUSDT": 100.0}, {}), reborn_wallet), base_dir=paper_dir)
+    assert second_journal.ciclos == 0
+    assert second_journal.funil == {key: 0 for key in FUNIL_SCHEMA}
+    assert second_journal.ultimo_scan == estado["ultimoScan"]          # resto do estado mantido
+    assert reborn_wallet.balance("USDT") == pytest.approx(wallet.balance("USDT"))
+    assert reborn_wallet.balance("ETH") == pytest.approx(wallet.balance("ETH"))
+    assert len(reborn_wallet.trades) == 1
+    second_journal.write_state(None)
+    estado = check_estado(os.path.join(paper_dir, "estado.json"))
+    assert estado["ciclos"] == 0 and estado["funil"]["varridas"] == 0
+    assert read_jsonl(os.path.join(paper_dir, "eventos.jsonl")) == events_before
 
 
 def test_journal_failure_never_breaks_strategy(make_strategy, work_dir):
@@ -312,14 +332,31 @@ def test_journal_failure_never_breaks_strategy(make_strategy, work_dir):
     strategy.scout()        # não levanta
 
 
-# ------------------------------------------------- saldo pequeno (11 USDT)
-def test_default_paper_balance_is_11_usdt(monkeypatch, work_dir):
+# ------------------------------------------- saldo pequeno (15 USDT, D-405)
+def test_default_paper_balance_is_15_usdt(monkeypatch, work_dir):
     from binance_trade_bot.config import Config
+    from binance_trade_bot.paper import DEFAULT_PAPER_SALDO_USDT
 
     monkeypatch.setenv("PAPER", "1")
     monkeypatch.delenv("PAPER_SALDO_USDT", raising=False)
-    assert Config().PAPER_SALDO_USDT == 11.0
-    assert PaperWallet(os.path.join("data", "paper", "c.json")).balance("USDT") == 11.0
+    assert DEFAULT_PAPER_SALDO_USDT == 15.0
+    assert Config().PAPER_SALDO_USDT == 15.0
+    assert PaperWallet(os.path.join("data", "paper", "c.json")).balance("USDT") == 15.0
+
+
+def test_default_balance_only_applies_when_creating_wallet(work_dir):
+    wallet_path = os.path.join("data", "paper", "carteira.json")
+    old_wallet = PaperWallet(wallet_path, saldo_usdt=11.0)
+    old_wallet.save()
+    reloaded = PaperWallet(wallet_path)                                   # padrão novo (15) ignorado
+    assert reloaded.loaded_from_disk and reloaded.balance("USDT") == 11.0 and reloaded.saldo_inicial == 11.0
+
+
+def test_15_usdt_entry_respects_live_rules(make_strategy, work_dir):
+    strategy, wallet = _small_balance_strategy(make_strategy, 15.0)
+    assert strategy.execute_real_trade("ETH", 100.0, 5.0) is True     # 0,99 × 15 = 14,85 ≥ notional 5
+    assert wallet.balance("USDT") == pytest.approx(15.0 - 14.85)
+    assert wallet.balance("ETH") > 0
 
 
 def _small_balance_strategy(make_strategy, usdt):

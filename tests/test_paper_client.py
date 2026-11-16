@@ -152,9 +152,14 @@ def test_public_methods_are_delegated(paper):
     assert sum(1 for c in paper._public.calls if c[0] == "get_symbol_info") == 1   # cache
 
 
-def test_non_market_order_is_rejected(paper):
+def test_only_market_and_limit_buy_are_simulated(paper):
+    """T-131: compra LIMIT passou a ser simulada; venda limit e outros tipos seguem recusados."""
     with pytest.raises(PaperOrderError):
-        paper.create_order(symbol="ETHUSDT", side="BUY", type="LIMIT", quantity="1", price="90")
+        paper.create_order(symbol="ETHUSDT", side="SELL", type="LIMIT", quantity="1", price="90")
+    with pytest.raises(PaperOrderError):
+        paper.create_order(symbol="ETHUSDT", side="BUY", type="STOP_LOSS_LIMIT", quantity="1", price="90")
+    order = paper.create_order(symbol="ETHUSDT", side="BUY", type="LIMIT", quantity="1", price="90")
+    assert order["status"] == "NEW" and order["type"] == "LIMIT"
 
 
 def test_stream_manager_is_inert():

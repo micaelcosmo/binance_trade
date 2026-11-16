@@ -53,15 +53,48 @@ LEGACY_ENV_VARS = ["DAILY_PROFIT_TARGET_PCT", "MAX_DAILY_TRADES", "BASE_STOP_LOS
 # Adicionados na T-040 (gate de regime da sim-001; ligado por padrão — D-407).
 T040_VALUES = {"regime_filter_sma200": True, "regime_sma_period": 200}
 
+# T-129 (D-403: mineração a cada N scouts no cooldown) e T-131 (D-210: entrada
+# limit, que só tem efeito no modo papel).
+DECIDED_VALUES = {
+    "cooldown_mining_every_n_scouts": 10,
+    "limit_entry_enabled": True,
+    "limit_entry_offset_pct": 0.6,
+    "limit_entry_validity_seconds": 3600.0,
+}
+
 
 def test_defaults_match_historical_values():
     params = ProfitGainParams()
-    assert dataclasses.asdict(params) == {**OLD_VALUES, **T040_VALUES}
+    assert dataclasses.asdict(params) == {**OLD_VALUES, **T040_VALUES, **DECIDED_VALUES}
     assert params.golden_rule_cooldown_seconds == 2700.0
 
 
 def test_every_field_is_covered_by_old_values():
-    assert {f.name for f in dataclasses.fields(ProfitGainParams)} == set(OLD_VALUES) | set(T040_VALUES)
+    assert {field.name for field in dataclasses.fields(ProfitGainParams)} == (
+        set(OLD_VALUES) | set(T040_VALUES) | set(DECIDED_VALUES))
+
+
+def test_new_params_parse_from_section_and_reject_invalid():
+    warnings = []
+    params = load_profit_gain_params(_parser(
+        "[profit_gain]\n"
+        "cooldown_mining_every_n_scouts = 5\n"
+        "limit_entry_enabled = false\n"
+        "limit_entry_offset_pct = 1.2\n"
+        "limit_entry_validity_seconds = 1800\n"
+    ), warn=warnings.append)
+    assert (params.cooldown_mining_every_n_scouts, params.limit_entry_enabled,
+            params.limit_entry_offset_pct, params.limit_entry_validity_seconds) == (5, False, 1.2, 1800.0)
+    assert warnings == []
+
+    params = load_profit_gain_params(_parser(
+        "[profit_gain]\n"
+        "cooldown_mining_every_n_scouts = 0\n"       # < 1: inválido
+        "limit_entry_offset_pct = -1\n"
+        "limit_entry_validity_seconds = 10\n"         # < 60 s
+    ), warn=warnings.append)
+    assert params == ProfitGainParams()
+    assert len(warnings) == 3
 
 
 def test_strategy_with_default_config_keeps_old_attributes(make_strategy, exchange):
