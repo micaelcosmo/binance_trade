@@ -1,19 +1,22 @@
 # STATUS — acompanhamento de desenvolvimento
 
-> Atualizado em **2026-11-15T12:24:53-03:00** · branch `check_strategies` · versão `v3.14.0` · 89/92 tasks concluídas.
+> Atualizado em **2026-11-15T23:26:06-03:00** · branch `check_strategies` · versão `v3.14.0` · 97/99 tasks concluídas.
 > Fonte de verdade = bloco YAML no fim. Atualize via `python devpanel/track.py ...`. Painel: `python devpanel/server.py` → http://127.0.0.1:5055
 
 ## Agentes
 
 | id | nome | status | task | step atual | heartbeat |
 |---|---|---|---|---|---|
-| orquestrador | Orquestrador | waiting | T-127 | noite encerrada às 06:20; aguardando o Micael (D-018) | 2026-11-15T06:20:10-03:00 |
+| orquestrador | Orquestrador | waiting | T-135 | E9 entregue (v3.18.0-v3.21.1); aguardando o Micael | 2026-11-15T23:26:04-03:00 |
 | ag-spec | Arquiteto .spec | done | T-014 | concluído | 2026-11-11T00:18:26-03:00 |
 | ag-sim | Estrategista | done | T-127 | fim 06:18: 4 salvas (fora da amostra; reprovadas no original 65–68%); média ≤ 0; ciclos seguidos encolhem o saldo; ver teses-001.md | 2026-11-15T06:18:02-03:00 |
 | ag-ui | Designer do app | done | T-031 | concluído | 2026-11-11T00:36:13-03:00 |
 | ag-calib | Calibrador | done | T-040 | concluído T-040 | 2026-11-11T00:53:50-03:00 |
 | ag-paper | Modo papel | done | T-064 | concluído (processo papel segue rodando) | 2026-11-11T23:21:05-03:00 |
 | ag-nomes | Nomes completos | done | T-073 | concluído | 2026-11-11T23:46:19-03:00 |
+| ag-bot | Dev do bot | done | T-134 | concluido | 2026-11-15T23:26:03-03:00 |
+| ag-estrategista | Estrategista | done | T-132 | concluido: tese-queda-001 reprovada nas duas reguas (orig valid); relatorio pronto | 2026-11-15T22:35:57-03:00 |
+| ag-painel | Dev do painel | done | T-135 | concluido | 2026-11-15T23:26:04-03:00 |
 
 ## Épicos
 
@@ -28,6 +31,7 @@
 | E6 | 0 | Aprovador de métricas (janela 5h–10d, meta 4%/10d) | doing |
 | E7 | — | Novas teses de estratégia (além dos parafusos): lucro ≥ 4% em ≥ 70% das janelas de 10 d, 11 US$ | done |
 | E8 | — | Pendencias de 15/11 e consolidacao | todo |
+| E9 | — | Implementar as decisoes de 15/11 (bot, papel e tese profit_gain + modo queda) | done |
 
 ## Tasks
 
@@ -124,7 +128,14 @@
 | T-125 | E7 | Busca ampla da Tese E no sim3 + escolha pela calibração dos 3 universos (160 configs) | done | ag-sim | 1/1 |
 | T-126 | E7 | Consolidação final: relatório, JSON das salvas, tracker e resumo para o orquestrador | done | ag-sim | 2/2 |
 | T-127 | E7 | Busca aleatória grande (300 configs × 3 universos) com todas as peças novas: o platô se mantém? | done | ag-sim | 1/1 |
-| T-128 | E8 | Resolver as 22 pendencias, subir o trabalho pro git e migrar o chat pro D: | doing | orquestrador | 1/4 |
+| T-128 | E8 | Resolver as 22 pendencias, subir o trabalho pro git e migrar o chat pro D: | done | orquestrador | 4/5 |
+| T-129 | E9 | Correcoes do bot: D-401 moeda registrada, D-403 mineracao no cooldown, D-406 atributo morto | done | ag-bot | 4/4 |
+| T-130 | E9 | Modo papel: D-502 zerar contadores por processo e saldo virtual 15 USDT (D-405) | done | ag-bot | 3/4 |
+| T-131 | E9 | D-210: entrada limit -0,6% valida 1h so no papel, medindo fill | done | ag-bot | 4/5 |
+| T-132 | E9 | Tese profit_gain + modo queda: UNIT-014 e simulacao com as duas reguas | done | ag-estrategista | 6/6 |
+| T-133 | E9 | D-019: fill da limit no papel exige atravessar 0,05% | done | ag-bot | 2/2 |
+| T-134 | E9 | D-021: veto de queda D1 + saida antecipada so no papel | done | ag-bot | 4/4 |
+| T-135 | E9 | D-020: painel do papel mostra entrada limit e veto de queda; UNIT-013 atualizada | done | ag-painel | 4/4 |
 
 ## Decisões para o Micael
 
@@ -161,24 +172,28 @@
 | D-016 | não | Testes dos próximos cenários só com janelas de 10 d? | Sim | answered | Sim (Micael): por enquanto só 10 d |
 | D-017 | sim | Com só os parafusos da estratégia atual o teto é ~20% (prova real) / ~35% (calibrador) das janelas de 10 d com ≥ 4% — régua de 70% inatingível assim. Próximo passo? | Nova tese (várias posições ao mesmo tempo, em vez de all-in) / Rever a meta (ex.: 4% em 10 d em ≥ 40% das janelas) / Adotar K1/H32 só em papel e observar | answered | Micael (13/11): 'Vamos bolar novas estratégias' → opção 1 (teses novas), sem mudar a meta |
 | D-018 | sim | Régua da estratégia: hoje aprova quem toca +4% em ≥ 70% das janelas de 10 d, mesmo perdendo dinheiro (as 4 salvas fazem 75–80% fora da amostra, mas 11 USDT → 3–7 USDT em ciclos seguidos). Incluir também 'retorno médio por janela > 0' ou 'saldo cresce em ciclos seguidos'? | A: régua + média > 0 (recomendado) · B: manter a régua atual e testar E/H em papel · C: baixar a meta (ex.: 2–3%/10 d) com média > 0 | answered | C: meta +3% em 10 d em >=70% das janelas (saldo inicial 15 USDT, D-405) E media por janela > 0. Para a tese combinada (profit_gain + modo queda): medir lado a lado essa regua e 'saldo cresce em ciclos seguidos + queda maxima do pico' |
+| D-019 | não | Fill da entrada limit no papel: tocar o limite ou atravessar 0,05% (como a sim-002)? | A: atravessar 0,05% / B: tocar o limite | answered | A: atravessar 0,05% (igual sim-002) |
+| D-020 | não | Mostrar a taxa de fill da entrada limit no painel e atualizar a UNIT-013? | A: painel + doc / B: so painel / C: nao agora | answered | A: painel + doc |
+| D-021 | não | Testar o veto de queda D1 (amplitude >=70% abaixo da EMA 336h, espera 24h, saida antecipada) no papel? | A: testar no papel / B: arquivar a tese | answered | A: testar no papel |
+| D-022 | não | Recomecar a carteira do papel com 15 USDT (arquivar a de 11 USDT com ARB aberto)? | A: recomecar / B: manter | answered | A: recomecar; arquivada em data/paper/arquivo-20261115 |
 
 ## Últimos eventos
 
-- `2026-11-15T12:24:53-03:00` **orquestrador** — T-128 ✓ commits + tags na check_strategies
-- `2026-11-15T12:24:53-03:00` **orquestrador** — T-128 todo → doing
-- `2026-11-15T11:22:32-03:00` **orquestrador** — Micael: tese nova = profit_gain na subida + modo queda (detector rapido de queda com saida antecipada e ficar em USDT); medir regua D-018 C e saldo em ciclos lado a lado
-- `2026-11-15T06:20:10-03:00` **orquestrador** — status → waiting
-- `2026-11-15T06:20:07-03:00` **orquestrador** — decisão aberta D-018: Régua da estratégia: hoje aprova quem toca +4% em ≥ 70% das janelas de 10 d, mesmo perdendo dinheiro (as 4 salvas fazem 75–80% fora da amostra, mas 11 USDT → 3–7 USDT em ciclos seguidos). Incluir também 'retorno médio por janela > 0' ou 'saldo cresce em ciclos seguidos'?
-- `2026-11-15T06:20:07-03:00` **orquestrador** — Conferência do orquestrador (motor independente, sim3): tese-04 em ciclos seguidos aprova 72–77% e mesmo assim 11 USDT → 3,47 a 6,95 USDT; trava (< 5,10) no ciclo 20–24 em 2 de 3 inícios.
-- `2026-11-15T06:18:02-03:00` **ag-sim** — status → done
-- `2026-11-15T06:18:01-03:00` **ag-sim** — FIM ag-sim 06:18 — 4 salvas (tese-01..04: aprovadas fora da amostra em sim2 75–80% e sim3 75–79%, reprovadas no original 65–68%). ATENÇÃO: média por janela ≤ 0 e, em 84 ciclos seguidos, 11 USDT viram ~2,6–6,3 USDT. Taxa ≥70% e lucro composto não apareceram juntos. Relatório: simulation/reports/teses-001.md.
-- `2026-11-15T06:18:01-03:00` **ag-sim** — T-126 doing → done
-- `2026-11-15T05:59:32-03:00` **ag-sim** — R66 tese-01 (H) com meta só no close no sim3: 71,4/72,2% (passo 1 d); com sim2 71,7% → H ≥ 70% nos 2 universos novos mesmo na execução conservadora.
-- `2026-11-15T05:58:14-03:00` **ag-sim** — T-126 ✓ resumo final no relatório e no tracker
-- `2026-11-15T05:57:55-03:00` **ag-sim** — Pista (achada olhando a validação do orig, não é prova): vol 30 d + desconto 2% → orig 70,6% / sim2 75,9% / sim3 79,1% (passo 1 d). Congelada para um eventual sim4, junto com a E-defesa-cesta. Não salva.
-- `2026-11-15T05:57:08-03:00` **ag-sim** — Sensibilidade ao corte calib/valid (tese-04): orig 64–67% em qualquer corte (out/25 a jul/26); sim2 70–78%; sim3 73–85%.
-- `2026-11-15T05:55:57-03:00` **ag-sim** — R63–65 busca grande (300×3): orig — 26/300 passam 70% mas a calibração não prevê (corr 0,12); sim2 257/300, sim3 196/300 passam. Platô confirmado; nenhuma com média > 0 nos 3.
-- `2026-11-15T05:55:57-03:00` **ag-sim** — T-127 doing → done
+- `2026-11-15T23:26:04-03:00` **orquestrador** — status → waiting
+- `2026-11-15T23:26:02-03:00` **orquestrador** — T-135 review → done
+- `2026-11-15T23:26:01-03:00` **orquestrador** — T-134 review → done
+- `2026-11-15T23:26:00-03:00` **orquestrador** — T-133 review → done
+- `2026-11-15T23:25:03-03:00` **ag-bot** — status → done
+- `2026-11-15T23:25:03-03:00` **ag-bot** — T-134 doing → review
+- `2026-11-15T23:22:56-03:00` **ag-bot** — status → active
+- `2026-11-15T23:22:55-03:00` **ag-bot** — T-134 review → doing
+- `2026-11-15T23:21:53-03:00` **ag-bot** — status → done
+- `2026-11-15T23:21:52-03:00` **ag-bot** — T-134 doing → review
+- `2026-11-15T23:21:52-03:00` **ag-bot** — T-134 ✓ testes
+- `2026-11-15T23:18:32-03:00` **ag-bot** — T-134 ✓ diario + estado.json vetoQueda
+- `2026-11-15T23:18:32-03:00` **ag-bot** — T-134 ✓ veto de entrada e saida antecipada (so papel)
+- `2026-11-15T23:18:31-03:00` **ag-bot** — T-134 ✓ detector de amplitude (EMA 336h, >=70%, espera 24h)
+- `2026-11-15T23:16:25-03:00` **ag-painel** — status → done
 
 <!-- DATA:BEGIN (gerado por devpanel/track.py — não edite à mão) -->
 ```yaml
@@ -195,20 +210,12 @@ agents:
 - id: orquestrador
   name: Orquestrador
   role: Planeja, cria/encerra agentes, commita
-  task: T-127
-  step: noite encerrada às 06:20; aguardando o Micael (D-018)
+  task: T-135
+  step: E9 entregue (v3.18.0-v3.21.1); aguardando o Micael
   kind: orchestrator
   status: waiting
-  heartbeat: '2026-11-15T06:20:10-03:00'
+  heartbeat: '2026-11-15T23:26:04-03:00'
   step_log:
-  - at: '2026-11-11T23:24:19-03:00'
-    step: 'aprovador: janela 10d · params sim001'
-  - at: '2026-11-11T23:27:52-03:00'
-    step: avaliação de compra e venda no aprovador
-  - at: '2026-11-11T23:32:23-03:00'
-    step: 'aprovador: janela 5h · params atual'
-  - at: '2026-11-11T23:32:33-03:00'
-    step: 'aprovador: janela 1d · params atual'
   - at: '2026-11-11T23:32:45-03:00'
     step: 'aprovador: janela 3d · params atual'
   - at: '2026-11-11T23:33:05-03:00'
@@ -241,6 +248,14 @@ agents:
     step: orquestrando a busca de teses novas até 06:30
   - at: '2026-11-15T06:20:10-03:00'
     step: noite encerrada às 06:20; aguardando o Micael (D-018)
+  - at: '2026-11-15T12:28:18-03:00'
+    step: 'pendencias resolvidas; aguardando o Micael reabrir no D: e escolher a proxima implementacao'
+  - at: '2026-11-15T22:08:17-03:00'
+    step: 'pendencias resolvidas; sessao retomada no D:'
+  - at: '2026-11-15T22:15:08-03:00'
+    step: coordenando ag-bot e ag-estrategista
+  - at: '2026-11-15T23:26:04-03:00'
+    step: E9 entregue (v3.18.0-v3.21.1); aguardando o Micael
 - id: ag-spec
   name: Arquiteto .spec
   role: Reestrutura .spec
@@ -405,6 +420,110 @@ agents:
     step: verificação depois
   - at: '2026-11-11T23:46:19-03:00'
     step: concluído
+- id: ag-bot
+  name: Dev do bot
+  role: Corrige o bot e o modo papel (D-401, D-403, D-406, D-502, D-405, D-210)
+  task: T-134
+  step: concluido
+  kind: worker
+  status: done
+  heartbeat: '2026-11-15T23:26:03-03:00'
+  step_log:
+  - at: '2026-11-15T22:15:06-03:00'
+    step: lendo o codigo
+  - at: '2026-11-15T22:16:36-03:00'
+    step: lendo profit_gain_strategy e recuperação de estado
+  - at: '2026-11-15T22:24:27-03:00'
+    step: 'D-401: registro da moeda em operação no estado + fallback get_my_trades'
+  - at: '2026-11-15T22:29:08-03:00'
+    step: testes D-401 (recuperação) e D-403 (mineração no cooldown)
+  - at: '2026-11-15T22:31:44-03:00'
+    step: 'D-502: zerar contadores funil/ciclos por processo'
+  - at: '2026-11-15T22:33:11-03:00'
+    step: ordem limit de compra no PaperClient (fill por klines 1m, expira em 1h)
+  - at: '2026-11-15T22:35:18-03:00'
+    step: 'diário: entradas limit (colocada/preenchida/expirada) e taxa de fill no estado'
+  - at: '2026-11-15T22:43:33-03:00'
+    step: 'concluído: T-129/T-130/T-131 em review, 170 testes passando'
+  - at: '2026-11-15T23:06:07-03:00'
+    step: 'retomando: fill 0,05% e veto D1'
+  - at: '2026-11-15T23:07:21-03:00'
+    step: 'D-019: fill limit exige atravessar 0,05%'
+  - at: '2026-11-15T23:09:16-03:00'
+    step: lendo simulation/modo_queda.py (detector D1)
+  - at: '2026-11-15T23:13:10-03:00'
+    step: escrevendo detector de amplitude (strategies/fall_veto.py)
+  - at: '2026-11-15T23:18:33-03:00'
+    step: 'testes: paridade com a simulação, espera 24h, veto, saída, live, falhas'
+  - at: '2026-11-15T23:21:53-03:00'
+    step: 'concluído: T-133 e T-134 em review, 196 testes passando'
+  - at: '2026-11-15T23:22:56-03:00'
+    step: 'fall_veto_breadth_coins: universo do detector = 11 moedas da sim'
+  - at: '2026-11-15T23:25:03-03:00'
+    step: 'concluído: ajuste do universo da T-134, 201 testes passando'
+  - at: '2026-11-15T23:26:03-03:00'
+    step: concluido
+- id: ag-estrategista
+  name: Estrategista
+  role: Tese profit_gain + modo queda (UNIT-014)
+  task: T-132
+  step: 'concluido: tese-queda-001 reprovada nas duas reguas (orig valid); relatorio pronto'
+  kind: worker
+  status: done
+  heartbeat: '2026-11-15T22:35:57-03:00'
+  step_log:
+  - at: '2026-11-15T22:15:07-03:00'
+    step: lendo engine e relatorios
+  - at: '2026-11-15T22:16:35-03:00'
+    step: 'lendo contexto: engine, teses, sim-001'
+  - at: '2026-11-15T22:20:32-03:00'
+    step: UNIT-014 escrita; estendendo engine (saida antecipada) e escrevendo modo_queda.py
+  - at: '2026-11-15T22:24:31-03:00'
+    step: engine estendido (hash dos trades igual antes/depois); conferindo runner de janelas vs engine.run
+  - at: '2026-11-15T22:25:36-03:00'
+    step: 'harness ok (runner = engine.run, 0 divergencias); base calib orig: +3% em 25%, media -0,87%/jan, ciclos
+      15->7,0-7,8; rodando diagnostico'
+  - at: '2026-11-15T22:27:31-03:00'
+    step: 'rodada 1: 20 variantes do modo queda na calibração (sim)'
+  - at: '2026-11-15T22:28:20-03:00'
+    step: 'rodada 1 (19 variantes, calib orig): melhor D1 amplitude336h>=70% espera 24h, ciclos 18-19,6; Regua C
+      max 21,7%; detectores rapidos pioram'
+  - at: '2026-11-15T22:28:49-03:00'
+    step: 'rodada 2: 10 variantes do modo queda na calibração (sim)'
+  - at: '2026-11-15T22:29:29-03:00'
+    step: lista congelada 22:29 (4 candidatas + 2 controles); rodando validacao nos 3 universos
+  - at: '2026-11-15T22:29:30-03:00'
+    step: 'validação: 6 congeladas × 3 universos'
+  - at: '2026-11-15T22:30:25-03:00'
+    step: 'validacao feita: nenhuma candidata passa regua no orig (melhor R2i ciclos 17,2/14,9/15,1); calculando
+      incerteza, concentracao, estresse'
+  - at: '2026-11-15T22:32:13-03:00'
+    step: escrevendo relatorio tese-queda-001.md (nenhuma candidata passa no orig; modo queda so corta perda)
+  - at: '2026-11-15T22:35:57-03:00'
+    step: 'concluido: tese-queda-001 reprovada nas duas reguas (orig valid); relatorio pronto'
+- id: ag-painel
+  name: Dev do painel
+  role: Cards do modo papel no painel e doc UNIT-013
+  task: T-135
+  step: concluido
+  kind: worker
+  status: done
+  heartbeat: '2026-11-15T23:26:04-03:00'
+  step_log:
+  - at: '2026-11-15T23:06:07-03:00'
+    step: lendo papel.html
+  - at: '2026-11-15T23:07:19-03:00'
+    step: lendo papel.html, coletor e journal
+  - at: '2026-11-15T23:08:17-03:00'
+    step: card Entrada limit
+  - at: '2026-11-15T23:11:37-03:00'
+    step: conferência visual dos cards (5056)
+  - at: '2026-11-15T23:15:43-03:00'
+    step: UNIT-013 (15 USDT, estado novo)
+  - at: '2026-11-15T23:16:25-03:00'
+    step: concluído
+  - at: '2026-11-15T23:26:04-03:00'
+    step: concluido
 epics:
 - id: E0
   title: Painel de acompanhamento do desenvolvimento
@@ -446,6 +565,9 @@ epics:
 - id: E8
   title: Pendencias de 15/11 e consolidacao
   status: todo
+- id: E9
+  title: Implementar as decisoes de 15/11 (bot, papel e tese profit_gain + modo queda)
+  status: done
 tasks:
 - id: T-001
   title: CLI track.py (STATUS/TEMPO com lock)
@@ -1882,7 +2004,7 @@ tasks:
   title: 'Resolver as 22 pendencias, subir o trabalho pro git e migrar o chat pro D:'
   epic: E8
   agent: orquestrador
-  status: doing
+  status: done
   steps:
   - name: 22 pendencias respondidas pelo Micael
     done: false
@@ -1890,10 +2012,155 @@ tasks:
     done: true
     at: '2026-11-15T12:24:53-03:00'
   - name: 'hook do feed Agora no D:'
-    done: false
-    doing: true
+    done: true
+    at: '2026-11-15T12:26:13-03:00'
   - name: 'chat e memoria do Claude Code no D:'
+    done: true
+    at: '2026-11-15T12:27:52-03:00'
+  - name: '4'
+    done: true
+    at: '2026-11-15T12:28:05-03:00'
+  note: 'git: v3.15.0..v3.17.1 na check_strategies; hook em D:/binance_trade/.claude/settings.json (async, testado
+    por pipe); C: sem perda (8 arquivos ja migrados na v3.7.1)'
+- id: T-129
+  title: 'Correcoes do bot: D-401 moeda registrada, D-403 mineracao no cooldown, D-406 atributo morto'
+  epic: E9
+  agent: ag-bot
+  status: done
+  steps:
+  - name: D-401 persistir e recuperar so a moeda registrada
+    done: true
+    at: '2026-11-15T22:31:43-03:00'
+  - name: D-403 minerar a cada N scouts no cooldown
+    done: true
+    at: '2026-11-15T22:29:06-03:00'
+  - name: D-406 remover maximum_hold_time_seconds
+    done: true
+    at: '2026-11-15T22:29:06-03:00'
+  - name: testes
+    done: true
+    at: '2026-11-15T22:29:07-03:00'
+  note: 'revisado pelo orquestrador (live: D-401/D-403 intencionais; limit fail-closed no real); 170 testes; v3.19.0'
+- id: T-130
+  title: 'Modo papel: D-502 zerar contadores por processo e saldo virtual 15 USDT (D-405)'
+  epic: E9
+  agent: ag-bot
+  status: done
+  steps:
+  - name: D-502 contadores zerados a cada processo
     done: false
+  - name: D-405 saldo padrao 15 USDT + docs
+    done: true
+    at: '2026-11-15T22:33:08-03:00'
+  - name: testes
+    done: true
+    at: '2026-11-15T22:33:09-03:00'
+  - name: '3'
+    done: true
+    at: '2026-11-15T22:33:09-03:00'
+  note: 'revisado pelo orquestrador (live: D-401/D-403 intencionais; limit fail-closed no real); 170 testes; v3.19.0'
+- id: T-131
+  title: 'D-210: entrada limit -0,6% valida 1h so no papel, medindo fill'
+  epic: E9
+  agent: ag-bot
+  status: done
+  steps:
+  - name: ordem limit no cliente papel
+    done: false
+  - name: entrada limit na estrategia (so papel)
+    done: true
+    at: '2026-11-15T22:35:17-03:00'
+  - name: diario mede colocadas/preenchidas/expiradas
+    done: true
+    at: '2026-11-15T22:35:17-03:00'
+  - name: testes
+    done: true
+    at: '2026-11-15T22:43:32-03:00'
+  - name: '4'
+    done: true
+    at: '2026-11-15T22:43:33-03:00'
+  note: 'revisado pelo orquestrador (live: D-401/D-403 intencionais; limit fail-closed no real); 170 testes; v3.19.0'
+- id: T-132
+  title: 'Tese profit_gain + modo queda: UNIT-014 e simulacao com as duas reguas'
+  epic: E9
+  agent: ag-estrategista
+  status: done
+  steps:
+  - name: UNIT-014 (spec)
+    done: true
+    at: '2026-11-15T22:20:31-03:00'
+  - name: detector de queda + saida antecipada no engine
+    done: true
+    at: '2026-11-15T22:25:35-03:00'
+  - name: harness de janelas 15 USDT e ciclos seguidos
+    done: true
+    at: '2026-11-15T22:28:21-03:00'
+  - name: calibracao e lista congelada
+    done: true
+    at: '2026-11-15T22:29:28-03:00'
+  - name: validacao nos 3 universos
+    done: true
+    at: '2026-11-15T22:35:55-03:00'
+  - name: relatorio
+    done: true
+    at: '2026-11-15T22:35:55-03:00'
+  note: 'Reprovada nas 2 reguas no original (regua C inalcancavel; ciclos: melhor 14,93-17,17 de 15). Modo queda
+    so perde menos (82-93% em USDT). Revisado pelo orquestrador: lista congelada antes da validacao, engine identico
+    com modo desligado (0 divergencias, 24 testes). v3.18.0'
+- id: T-133
+  title: 'D-019: fill da limit no papel exige atravessar 0,05%'
+  epic: E9
+  agent: ag-bot
+  status: done
+  steps:
+  - name: regra de fill no cliente papel
+    done: true
+    at: '2026-11-15T23:09:13-03:00'
+  - name: testes
+    done: true
+    at: '2026-11-15T23:09:14-03:00'
+  note: revisado pelo orquestrador; 201 testes; detector so no papel (None no live); contrato vetoQueda confere
+    com o card
+- id: T-134
+  title: 'D-021: veto de queda D1 + saida antecipada so no papel'
+  epic: E9
+  agent: ag-bot
+  status: done
+  steps:
+  - name: detector de amplitude (EMA 336h, >=70%, espera 24h)
+    done: true
+    at: '2026-11-15T23:18:31-03:00'
+  - name: veto de entrada e saida antecipada (so papel)
+    done: true
+    at: '2026-11-15T23:18:32-03:00'
+  - name: diario + estado.json vetoQueda
+    done: true
+    at: '2026-11-15T23:18:32-03:00'
+  - name: testes
+    done: true
+    at: '2026-11-15T23:21:52-03:00'
+  note: revisado pelo orquestrador; 201 testes; detector so no papel (None no live); contrato vetoQueda confere
+    com o card
+- id: T-135
+  title: 'D-020: painel do papel mostra entrada limit e veto de queda; UNIT-013 atualizada'
+  epic: E9
+  agent: ag-painel
+  status: done
+  steps:
+  - name: card Entrada limit
+    done: true
+    at: '2026-11-15T23:11:36-03:00'
+  - name: card Veto de queda
+    done: true
+    at: '2026-11-15T23:11:36-03:00'
+  - name: UNIT-013 (15 USDT, estado novo)
+    done: true
+    at: '2026-11-15T23:16:24-03:00'
+  - name: conferencia visual
+    done: true
+    at: '2026-11-15T23:15:42-03:00'
+  note: revisado pelo orquestrador; 201 testes; detector so no papel (None no live); contrato vetoQueda confere
+    com o card
 decisions:
 - id: D-001
   question: O painel de referência (trycloudflare) devolve 403 para acesso automatizado; o layout foi desenhado
@@ -2261,250 +2528,43 @@ decisions:
   answer: 'C: meta +3% em 10 d em >=70% das janelas (saldo inicial 15 USDT, D-405) E media por janela > 0. Para
     a tese combinada (profit_gain + modo queda): medir lado a lado essa regua e ''saldo cresce em ciclos seguidos
     + queda maxima do pico'''
+- id: D-019
+  question: 'Fill da entrada limit no papel: tocar o limite ou atravessar 0,05% (como a sim-002)?'
+  options:
+  - 'A: atravessar 0,05% / B: tocar o limite'
+  recommendation: A
+  answer: 'A: atravessar 0,05% (igual sim-002)'
+  status: answered
+  blocking: false
+  opened_at: '2026-11-15T23:06:01-03:00'
+- id: D-020
+  question: Mostrar a taxa de fill da entrada limit no painel e atualizar a UNIT-013?
+  options:
+  - 'A: painel + doc / B: so painel / C: nao agora'
+  recommendation: A
+  answer: 'A: painel + doc'
+  status: answered
+  blocking: false
+  opened_at: '2026-11-15T23:06:02-03:00'
+- id: D-021
+  question: Testar o veto de queda D1 (amplitude >=70% abaixo da EMA 336h, espera 24h, saida antecipada) no papel?
+  options:
+  - 'A: testar no papel / B: arquivar a tese'
+  recommendation: A
+  answer: 'A: testar no papel'
+  status: answered
+  blocking: false
+  opened_at: '2026-11-15T23:06:03-03:00'
+- id: D-022
+  question: Recomecar a carteira do papel com 15 USDT (arquivar a de 11 USDT com ARB aberto)?
+  options:
+  - 'A: recomecar / B: manter'
+  recommendation: A
+  answer: 'A: recomecar; arquivada em data/paper/arquivo-20261115'
+  status: answered
+  blocking: false
+  opened_at: '2026-11-15T23:06:03-03:00'
 events:
-- at: '2026-11-12T00:01:45-03:00'
-  who: ag-sim
-  msg: T-080 todo → doing
-- at: '2026-11-12T00:01:46-03:00'
-  who: ag-sim
-  msg: T-081 todo → doing
-- at: '2026-11-12T00:02:50-03:00'
-  who: orquestrador
-  msg: T-090 ✓ abas sem recarregar
-- at: '2026-11-12T00:02:50-03:00'
-  who: orquestrador
-  msg: T-090 ✓ radar no diário + view
-- at: '2026-11-12T00:02:50-03:00'
-  who: orquestrador
-  msg: T-090 ✓ corrigir corrida de pasta no coletor
-- at: '2026-11-12T00:02:50-03:00'
-  who: orquestrador
-  msg: T-090 ✓ resumo por estratégia + rolagem
-- at: '2026-11-12T00:02:50-03:00'
-  who: orquestrador
-  msg: T-090 ✓ web app desligado sem alarme
-- at: '2026-11-12T00:02:50-03:00'
-  who: orquestrador
-  msg: T-090 todo → doing
-- at: '2026-11-12T00:02:51-03:00'
-  who: orquestrador
-  msg: T-090 doing → done
-- at: '2026-11-12T00:03:14-03:00'
-  who: orquestrador
-  msg: 'diagnóstico (ag-sim): venda corta cedo (+1,2–1,5% vs MFE +2,9%); erradas são facas (−8%); capitulação funda
-    acerta 76%; gate SMA200 limita validação a ~45% (teto estrutural para a régua de 70%)'
-- at: '2026-11-12T00:03:19-03:00'
-  who: ag-sim
-  msg: 'T-080 ✓ rodada 4: H2 capitulação, H3 regime, H5 permissivo'
-- at: '2026-11-12T00:03:20-03:00'
-  who: ag-sim
-  msg: 'T-081 ✓ rodada 4: H1 trailing largo, H4 stop, H6 stop+BE'
-- at: '2026-11-12T00:03:21-03:00'
-  who: ag-sim
-  msg: 'Rodada 4 (25 blocos): melhor calibração H1 trailing 4/1,5 = 18,6% (baseline 8,4%); validação melhor 19,0%
-    (trailing 6/2). Gargalo: 53–73% das janelas com lucro < 4% (expectância ≈ 0), não o acerto'
-- at: '2026-11-12T00:03:21-03:00'
-  who: ag-sim
-  msg: T-087 todo → doing
-- at: '2026-11-12T00:05:06-03:00'
-  who: ag-sim
-  msg: T-087 doing → done
-- at: '2026-11-12T00:05:06-03:00'
-  who: ag-sim
-  msg: 'Rodada 5: melhor calibração TP fixo 5% + stop 8–12% = 24,7% (valid 15,9%); melhor validação 27,0% (trailing
-    8/3 gate none, calib 14,4%). Diagnóstico: janela aprova quando o BTC sobe >5% DURANTE a janela (46%) — regime
-    futuro'
-- at: '2026-11-12T00:05:07-03:00'
-  who: ag-sim
-  msg: T-088 todo → doing
-- at: '2026-11-12T00:05:43-03:00'
-  who: orquestrador
-  msg: 'decisão aberta D-013: Rodada com +8,11% reprovou só porque a venda teve 1/6 de acerto. Regra: rodada aprovada
-    = só lucro ≥ 4%; compra/venda viram diagnóstico?'
-- at: '2026-11-12T00:05:45-03:00'
-  who: orquestrador
-  msg: 'régua corrigida: rodada aprovada = lucro ≥ 4%; histórico apagado; linha de base rodando de novo'
-- at: '2026-11-12T00:05:49-03:00'
-  who: ag-sim
-  msg: T-088 doing → done
-- at: '2026-11-12T00:05:50-03:00'
-  who: ag-sim
-  msg: 'Rodada 6: família alvo 5–8% estabiliza ~25–26% na calibração (melhor: TP5 stop10 capitulação 26,0%); validação
-    até 30,2% (TP5 stop10 gate none, calib 19,5%)'
-- at: '2026-11-12T00:05:51-03:00'
-  who: ag-sim
-  msg: T-089 todo → doing
-- at: '2026-11-12T00:07:14-03:00'
-  who: orquestrador
-  msg: prazo da autonomia estendido pelo Micael até 05:30
-- at: '2026-11-12T00:07:20-03:00'
-  who: ag-sim
-  msg: T-089 doing → done
-- at: '2026-11-12T00:07:20-03:00'
-  who: ag-sim
-  msg: 'Régua final (lucro ≥ 4%) aplicada às rodadas 1–7 sem rerodar: melhor calibração 37,2% (gate none + capitulação
-    + TP5 stop 8–12), validação 38,1%. Meta 70%'
-- at: '2026-11-12T00:08:01-03:00'
-  who: orquestrador
-  msg: 'linha de base (atual) com régua só-lucro: 4/40 rodadas (10%)'
-- at: '2026-11-12T00:08:13-03:00'
-  who: ag-sim
-  msg: T-091 todo → done
-- at: '2026-11-12T00:08:13-03:00'
-  who: ag-sim
-  msg: 'Rodada 8: ''sem stop'' (disaster 20%) + capitulação + gate none + TP5 = 43,3% calib / 39,7% valid (DD>15%
-    em 36% das janelas). Reciclar capital (hold/time-stop) piora'
-- at: '2026-11-12T00:08:14-03:00'
-  who: ag-sim
-  msg: T-092 todo → doing
-- at: '2026-11-12T00:09:08-03:00'
-  who: ag-sim
-  msg: 'Correção de medição: trade que entra na janela e fecha depois agora é marcado a mercado no fim da janela
-    (antes contava o resultado futuro — favorecia hold longo/sem stop). Reavaliando rodadas 1–9 com o motor'
-- at: '2026-11-12T00:15:26-03:00'
-  who: orquestrador
-  msg: 'decisão aberta D-014: Pode remover/ajustar o stop para testar estratégias?'
-- at: '2026-11-12T00:27:51-03:00'
-  who: orquestrador
-  msg: 'ag-sim passa a se chamar Estrategista no painel (pedido do Micael: o agente que traça a nova estratégia,
-    com as etapas visíveis)'
-- at: '2026-11-12T00:28:10-03:00'
-  who: ag-sim
-  msg: 'Diagnóstico (rodada 9): com ''sem stop'' o limite vira capital preso — 26% das janelas de calibração sem
-    entrada porque a única posição não fecha; e a régua contava o resultado futuro de trades abertos no fim da janela
-    (corrigido: marcação a mercado)'
-- at: '2026-11-12T00:30:55-03:00'
-  who: orquestrador
-  msg: T-093 ✓ coletor lê as rodadas do calibrador
-- at: '2026-11-12T00:30:55-03:00'
-  who: orquestrador
-  msg: T-093 ✓ etapas e passos do Estrategista
-- at: '2026-11-12T00:30:55-03:00'
-  who: orquestrador
-  msg: T-093 ✓ gráfico com legenda e meta
-- at: '2026-11-12T00:30:55-03:00'
-  who: orquestrador
-  msg: T-093 ✓ top 10 em cartões com parafusos legíveis
-- at: '2026-11-12T00:30:55-03:00'
-  who: orquestrador
-  msg: T-093 todo → doing
-- at: '2026-11-12T00:30:56-03:00'
-  who: orquestrador
-  msg: T-093 doing → done
-- at: '2026-11-12T00:31:41-03:00'
-  who: orquestrador
-  msg: 'decisão aberta D-015: Toda estratégia nova testada com 11 US$ de patrimônio inicial?'
-- at: '2026-11-12T00:33:45-03:00'
-  who: orquestrador
-  msg: T-086 todo → cancelled
-- at: '2026-11-12T00:33:46-03:00'
-  who: orquestrador
-  msg: 'decisão aberta D-016: Testes dos próximos cenários só com janelas de 10 d?'
-- at: '2026-11-12T00:36:28-03:00'
-  who: ag-sim
-  msg: T-092 ✓ formular hipóteses H25–H29
-- at: '2026-11-12T00:36:29-03:00'
-  who: ag-sim
-  msg: T-092 ✓ rodar 15 combinações
-- at: '2026-11-12T00:37:19-03:00'
-  who: ag-sim
-  msg: T-092 ✓ reavaliar rodadas 1–9 com marcação a mercado (~1900 combinações)
-- at: '2026-11-12T00:38:06-03:00'
-  who: ag-sim
-  msg: T-092 ✓ analisar resultado
-- at: '2026-11-12T00:38:09-03:00'
-  who: ag-sim
-  msg: T-092 ✓ registrar no relatório
-- at: '2026-11-12T00:38:10-03:00'
-  who: ag-sim
-  msg: T-092 doing → done
-- at: '2026-11-12T00:38:11-03:00'
-  who: ag-sim
-  msg: 'Resultado rodada 9 + reavaliação (marcação a mercado): melhor calibração 37,2% (S + hold 168h), melhor validação
-    geral 36,5%. H21 ''sem stop'' era inflado pelo resultado futuro (43%→30%)'
-- at: '2026-11-12T00:38:13-03:00'
-  who: ag-sim
-  msg: 'Diagnóstico 4: 36–47% das janelas reprovam porque a compra chega ao fim da janela no prejuízo (faca segue
-    caindo por dias) — a estratégia compra cedo demais'
-- at: '2026-11-12T00:38:14-03:00'
-  who: ag-sim
-  msg: 'H30: entrada limit −1,5%/−3% (pegar o pavio; MAE das erradas é −8%) · H31: sem Bollinger/volume p/ frequência
-    · H32: alvo AVWAP · H33: gates/ADX · H34: confirmação de virada (EMA9/rompimento)'
-- at: '2026-11-12T00:38:20-03:00'
-  who: orquestrador
-  msg: T-093 ✓ formular hipóteses H30–H34
-- at: '2026-11-12T00:38:22-03:00'
-  who: ag-sim
-  msg: 'Rodada 10 iniciada: 13 combinações'
-- at: '2026-11-12T00:38:42-03:00'
-  who: orquestrador
-  msg: T-093 ✓ rodar 13 combinações
-- at: '2026-11-12T00:39:05-03:00'
-  who: ag-sim
-  msg: T-094 todo → doing
-- at: '2026-11-12T00:39:08-03:00'
-  who: ag-sim
-  msg: T-094 ✓ formular hipóteses H30–H34
-- at: '2026-11-12T00:39:09-03:00'
-  who: ag-sim
-  msg: T-094 ✓ rodar 13 combinações
-- at: '2026-11-12T00:39:10-03:00'
-  who: ag-sim
-  msg: T-094 ✓ analisar resultado
-- at: '2026-11-12T00:39:12-03:00'
-  who: ag-sim
-  msg: T-094 ✓ registrar no relatório
-- at: '2026-11-12T00:39:12-03:00'
-  who: ag-sim
-  msg: T-094 doing → done
-- at: '2026-11-12T00:39:13-03:00'
-  who: ag-sim
-  msg: 'Resultado rodada 10: H30–H34 refutadas (nenhuma > 37,2% do núcleo S168 na calibração); entrar mais fundo/confirmar
-    virada corta a pior janela (−44%→−30%) mas também as boas. Validação máx. 44,4% (não selecionável)'
-- at: '2026-11-12T00:39:47-03:00'
-  who: ag-sim
-  msg: T-095 todo → doing
-- at: '2026-11-12T00:39:51-03:00'
-  who: ag-sim
-  msg: T-095 ✓ formular hipótese H35
-- at: '2026-11-12T00:39:53-03:00'
-  who: ag-sim
-  msg: 'H35: o teto de ~37% pode ser só da região explorada — busca AMPLA aleatória em todo o espaço de parafusos
-    existentes (gates, ADX, saída trail/fixa, alvo 3–8%, stop 4–19,5%, hold, confirmação, limit) para medir o teto'
-- at: '2026-11-12T00:39:53-03:00'
-  who: ag-sim
-  msg: 'Rodada 11 iniciada: 1500 combinações aleatórias no espaço amplo'
-- at: '2026-11-12T00:44:42-03:00'
-  who: orquestrador
-  msg: T-085 ✓ exportar top-2 do calibrador
-- at: '2026-11-12T00:44:42-03:00'
-  who: orquestrador
-  msg: T-085 todo → doing
-- at: '2026-11-12T00:44:45-03:00'
-  who: orquestrador
-  msg: status → active
-- at: '2026-11-12T00:47:36-03:00'
-  who: ag-sim
-  msg: T-095 ✓ rodar 1500 combinações
-- at: '2026-11-12T00:48:20-03:00'
-  who: ag-sim
-  msg: T-095 ✓ analisar resultado
-- at: '2026-11-12T00:48:22-03:00'
-  who: ag-sim
-  msg: T-095 ✓ registrar no relatório
-- at: '2026-11-12T00:48:23-03:00'
-  who: ag-sim
-  msg: T-095 doing → done
-- at: '2026-11-12T00:48:24-03:00'
-  who: ag-sim
-  msg: 'Resultado rodada 11 (1500 aleatórias, espaço amplo): H35 refutada — melhor calibração 33,5% (< 37,2% do
-    S168); top-30 converge p/ gate none, alvo 4,5–6%, stop largo, hold 96–240h, 1–2 trades/dia'
-- at: '2026-11-12T00:48:35-03:00'
-  who: ag-sim
-  msg: T-082 todo → doing
-- at: '2026-11-12T00:48:36-03:00'
-  who: orquestrador
-  msg: 'T-085 ✓ 40 rodadas de 10 d: cand-R10-S168_core'
 - at: '2026-11-12T00:48:41-03:00'
   who: ag-sim
   msg: T-082 ✓ combinar hipóteses confirmadas (núcleo S168 + 1/dia, stop 15, sem Bollinger, queda 24h, TP6)
@@ -3259,15 +3319,242 @@ events:
 - at: '2026-11-15T12:24:53-03:00'
   who: orquestrador
   msg: T-128 ✓ commits + tags na check_strategies
-updated_at: '2026-11-15T12:24:53-03:00'
+- at: '2026-11-15T12:26:13-03:00'
+  who: orquestrador
+  msg: 'T-128 ✓ hook do feed Agora no D:'
+- at: '2026-11-15T12:27:52-03:00'
+  who: orquestrador
+  msg: 'T-128 ✓ chat e memoria do Claude Code no D:'
+- at: '2026-11-15T12:28:04-03:00'
+  who: orquestrador
+  msg: '22 pendencias respondidas (D-001..D-502); trabalho subido v3.15.0-v3.17.1; hook do feed Agora no D:; chat
+    migrado para o projeto no D:'
+- at: '2026-11-15T12:28:05-03:00'
+  who: orquestrador
+  msg: T-128 ✓ 4
+- at: '2026-11-15T12:28:05-03:00'
+  who: orquestrador
+  msg: T-128 doing → done
+- at: '2026-11-15T22:15:06-03:00'
+  who: ag-bot
+  msg: status → active
+- at: '2026-11-15T22:15:06-03:00'
+  who: ag-bot
+  msg: agente criado (Dev do bot)
+- at: '2026-11-15T22:15:07-03:00'
+  who: ag-estrategista
+  msg: status → active
+- at: '2026-11-15T22:15:07-03:00'
+  who: ag-estrategista
+  msg: agente criado (Estrategista)
+- at: '2026-11-15T22:15:08-03:00'
+  who: orquestrador
+  msg: status → active
+- at: '2026-11-15T22:16:33-03:00'
+  who: ag-estrategista
+  msg: T-132 todo → doing
+- at: '2026-11-15T22:16:34-03:00'
+  who: ag-bot
+  msg: T-129 todo → doing
+- at: '2026-11-15T22:20:31-03:00'
+  who: ag-estrategista
+  msg: T-132 ✓ UNIT-014 (spec)
+- at: '2026-11-15T22:25:35-03:00'
+  who: ag-estrategista
+  msg: T-132 ✓ detector de queda + saida antecipada no engine
+- at: '2026-11-15T22:28:21-03:00'
+  who: ag-estrategista
+  msg: T-132 ✓ harness de janelas 15 USDT e ciclos seguidos
+- at: '2026-11-15T22:29:06-03:00'
+  who: ag-bot
+  msg: T-129 ✓ D-403 minerar a cada N scouts no cooldown
+- at: '2026-11-15T22:29:06-03:00'
+  who: ag-bot
+  msg: T-129 ✓ D-406 remover maximum_hold_time_seconds
+- at: '2026-11-15T22:29:07-03:00'
+  who: ag-bot
+  msg: T-129 ✓ testes
+- at: '2026-11-15T22:29:28-03:00'
+  who: ag-estrategista
+  msg: T-132 ✓ calibracao e lista congelada
+- at: '2026-11-15T22:31:43-03:00'
+  who: ag-bot
+  msg: T-129 ✓ D-401 persistir e recuperar so a moeda registrada
+- at: '2026-11-15T22:31:43-03:00'
+  who: ag-bot
+  msg: T-129 doing → review
+- at: '2026-11-15T22:31:44-03:00'
+  who: ag-bot
+  msg: T-130 todo → doing
+- at: '2026-11-15T22:33:08-03:00'
+  who: ag-bot
+  msg: T-130 ✓ D-405 saldo padrao 15 USDT + docs
+- at: '2026-11-15T22:33:09-03:00'
+  who: ag-bot
+  msg: T-130 ✓ testes
+- at: '2026-11-15T22:33:09-03:00'
+  who: ag-bot
+  msg: T-130 ✓ 3
+- at: '2026-11-15T22:33:09-03:00'
+  who: ag-bot
+  msg: T-130 doing → review
+- at: '2026-11-15T22:33:10-03:00'
+  who: ag-bot
+  msg: T-131 todo → doing
+- at: '2026-11-15T22:35:17-03:00'
+  who: ag-bot
+  msg: T-131 ✓ entrada limit na estrategia (so papel)
+- at: '2026-11-15T22:35:17-03:00'
+  who: ag-bot
+  msg: T-131 ✓ diario mede colocadas/preenchidas/expiradas
+- at: '2026-11-15T22:35:55-03:00'
+  who: ag-estrategista
+  msg: T-132 ✓ validacao nos 3 universos
+- at: '2026-11-15T22:35:55-03:00'
+  who: ag-estrategista
+  msg: T-132 ✓ relatorio
+- at: '2026-11-15T22:35:55-03:00'
+  who: ag-estrategista
+  msg: T-132 doing → review
+- at: '2026-11-15T22:35:57-03:00'
+  who: ag-estrategista
+  msg: status → done
+- at: '2026-11-15T22:37:26-03:00'
+  who: orquestrador
+  msg: T-132 review → done
+- at: '2026-11-15T22:43:32-03:00'
+  who: ag-bot
+  msg: T-131 ✓ testes
+- at: '2026-11-15T22:43:33-03:00'
+  who: ag-bot
+  msg: T-131 ✓ 4
+- at: '2026-11-15T22:43:33-03:00'
+  who: ag-bot
+  msg: T-131 doing → review
+- at: '2026-11-15T22:43:33-03:00'
+  who: ag-bot
+  msg: status → done
+- at: '2026-11-15T22:45:32-03:00'
+  who: orquestrador
+  msg: T-129 review → done
+- at: '2026-11-15T22:45:33-03:00'
+  who: orquestrador
+  msg: T-130 review → done
+- at: '2026-11-15T22:45:34-03:00'
+  who: orquestrador
+  msg: T-131 review → done
+- at: '2026-11-15T23:05:44-03:00'
+  who: orquestrador
+  msg: Carteira do papel arquivada em data/paper/arquivo-20261115 (11 USDT + ARB aberto); proxima subida nasce com
+    15 USDT
+- at: '2026-11-15T23:06:01-03:00'
+  who: orquestrador
+  msg: 'decisão aberta D-019: Fill da entrada limit no papel: tocar o limite ou atravessar 0,05% (como a sim-002)?'
+- at: '2026-11-15T23:06:02-03:00'
+  who: orquestrador
+  msg: 'decisão aberta D-020: Mostrar a taxa de fill da entrada limit no painel e atualizar a UNIT-013?'
+- at: '2026-11-15T23:06:03-03:00'
+  who: orquestrador
+  msg: 'decisão aberta D-021: Testar o veto de queda D1 (amplitude >=70% abaixo da EMA 336h, espera 24h, saida antecipada)
+    no papel?'
+- at: '2026-11-15T23:06:03-03:00'
+  who: orquestrador
+  msg: 'decisão aberta D-022: Recomecar a carteira do papel com 15 USDT (arquivar a de 11 USDT com ARB aberto)?'
+- at: '2026-11-15T23:06:07-03:00'
+  who: ag-painel
+  msg: status → active
+- at: '2026-11-15T23:06:07-03:00'
+  who: ag-painel
+  msg: agente criado (Dev do painel)
+- at: '2026-11-15T23:06:07-03:00'
+  who: ag-bot
+  msg: status → active
+- at: '2026-11-15T23:07:18-03:00'
+  who: ag-painel
+  msg: T-135 todo → doing
+- at: '2026-11-15T23:07:20-03:00'
+  who: ag-bot
+  msg: T-133 todo → doing
+- at: '2026-11-15T23:09:13-03:00'
+  who: ag-bot
+  msg: T-133 ✓ regra de fill no cliente papel
+- at: '2026-11-15T23:09:14-03:00'
+  who: ag-bot
+  msg: T-133 ✓ testes
+- at: '2026-11-15T23:09:14-03:00'
+  who: ag-bot
+  msg: T-133 doing → review
+- at: '2026-11-15T23:09:15-03:00'
+  who: ag-bot
+  msg: T-134 todo → doing
+- at: '2026-11-15T23:11:36-03:00'
+  who: ag-painel
+  msg: T-135 ✓ card Entrada limit
+- at: '2026-11-15T23:11:36-03:00'
+  who: ag-painel
+  msg: T-135 ✓ card Veto de queda
+- at: '2026-11-15T23:15:42-03:00'
+  who: ag-painel
+  msg: T-135 ✓ conferencia visual
+- at: '2026-11-15T23:16:24-03:00'
+  who: ag-painel
+  msg: T-135 ✓ UNIT-013 (15 USDT, estado novo)
+- at: '2026-11-15T23:16:24-03:00'
+  who: ag-painel
+  msg: T-135 doing → review
+- at: '2026-11-15T23:16:25-03:00'
+  who: ag-painel
+  msg: status → done
+- at: '2026-11-15T23:18:31-03:00'
+  who: ag-bot
+  msg: T-134 ✓ detector de amplitude (EMA 336h, >=70%, espera 24h)
+- at: '2026-11-15T23:18:32-03:00'
+  who: ag-bot
+  msg: T-134 ✓ veto de entrada e saida antecipada (so papel)
+- at: '2026-11-15T23:18:32-03:00'
+  who: ag-bot
+  msg: T-134 ✓ diario + estado.json vetoQueda
+- at: '2026-11-15T23:21:52-03:00'
+  who: ag-bot
+  msg: T-134 ✓ testes
+- at: '2026-11-15T23:21:52-03:00'
+  who: ag-bot
+  msg: T-134 doing → review
+- at: '2026-11-15T23:21:53-03:00'
+  who: ag-bot
+  msg: status → done
+- at: '2026-11-15T23:22:55-03:00'
+  who: ag-bot
+  msg: T-134 review → doing
+- at: '2026-11-15T23:22:56-03:00'
+  who: ag-bot
+  msg: status → active
+- at: '2026-11-15T23:25:03-03:00'
+  who: ag-bot
+  msg: T-134 doing → review
+- at: '2026-11-15T23:25:03-03:00'
+  who: ag-bot
+  msg: status → done
+- at: '2026-11-15T23:26:00-03:00'
+  who: orquestrador
+  msg: T-133 review → done
+- at: '2026-11-15T23:26:01-03:00'
+  who: orquestrador
+  msg: T-134 review → done
+- at: '2026-11-15T23:26:02-03:00'
+  who: orquestrador
+  msg: T-135 review → done
+- at: '2026-11-15T23:26:04-03:00'
+  who: orquestrador
+  msg: status → waiting
+updated_at: '2026-11-15T23:26:06-03:00'
 proxima:
-  texto: 'Bom dia! Honesto: 0 estratégias passam 70% nas 11 moedas originais (melhor 69–70%). 4 foram salvas porque
-    passam 75–80% em 2 universos de moedas nunca vistos — MAS perdem dinheiro: tocam +4% em 3 de 4 janelas e perdem
-    −15% a −42% no resto; em ciclos seguidos 11 USDT → 3–7 USDT (conferido por motor independente). Decida a D-018
-    (régua com média > 0). Relatório: simulation/reports/teses-001.md'
+  texto: 'E9 entregue: tese modo queda reprovada (relatorio em simulation/reports/tese-queda-001.md); bot com D-401/D-403/D-406;
+    papel com 15 USDT, limit -0,6% (fill atravessando 0,05%) e veto de queda D1. Proximo: subir o modo papel para
+    coletar dados novos'
   quando: ao acordar
   duracao: ~15 min
-  atualizado_em: '2026-11-15T06:20:10-03:00'
+  atualizado_em: '2026-11-15T23:26:06-03:00'
 links:
 - titulo: Web app do bot
   url: http://127.0.0.1:5000/
