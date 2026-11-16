@@ -229,6 +229,31 @@
   .eventos .h { font: 11.5px var(--mono); color: var(--muted); }
   .eventos .t { overflow-wrap: anywhere; } .eventos .t b { font-weight: 600; }
   .eventos li.compra .t b { color: var(--done); } .eventos li.venda .t b { color: var(--warn); } .eventos li.regime .t b { color: var(--block); } .eventos li.erro .t { color: var(--warn); }
+  .eventos li.limite .t b { color: var(--active); } .eventos li.veto_queda .t b, .eventos li.saida_queda .t b { color: var(--block); }
+
+  /* ---------- entrada limit e veto de queda (só no modo papel) ---------- */
+  #lim-meta, #veto-meta { white-space: normal; }
+  .explica { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); }
+  .par { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+  .destaque { border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--bg); min-width: 0; }
+  .destaque .k, .mini .k, .pendente .k { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .destaque .v { font: 700 26px var(--mono); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .destaque .s, .pendente .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+  .destaque .s b, .pendente .s b { color: var(--text); font-weight: 600; }
+  .destaque .frase { font-size: 14px; margin-top: 4px; overflow-wrap: anywhere; } .destaque .frase b { font: 700 15px var(--mono); }
+  .destaque.ligado { border-color: var(--block); background: var(--block-bg); } .destaque.ligado .v { color: var(--block); }
+  .destaque.desligado .v { color: var(--done); }
+  .trilho-p { position: relative; height: 8px; border-radius: 9px; background: var(--surface-2); margin-top: 8px; }
+  .trilho-p i { display: block; height: 100%; max-width: 100%; border-radius: 9px; background: var(--active); }
+  .trilho-p.acima i { background: var(--block); }
+  .trilho-p b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .6; }
+  .minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-top: 8px; }
+  .mini { border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; background: var(--bg); min-width: 0; }
+  .mini .n { font: 700 18px var(--mono); margin-top: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pendente { margin-top: 8px; border: 1.5px solid var(--active); border-radius: 12px; padding: 10px 12px; background: var(--active-bg); }
+  .pendente .linha-p { font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; }
+  .pendente.sem { border: 1px dashed var(--border); background: none; color: var(--muted); font-size: 12.5px; }
+  .nota-card { margin: 8px 0 0; font-size: 11.5px; color: var(--muted); }
   .filtros { display: flex; gap: 4px; flex-wrap: wrap; }
   .filtros button { font: 500 11.5px var(--font); color: var(--muted); background: none; border: 1px solid transparent; border-radius: 8px; padding: 3px 9px; cursor: pointer; }
   .filtros button.on { color: var(--text); background: var(--surface-2); border-color: var(--border); }
@@ -313,6 +338,17 @@
     <div class="canvas"><div class="fluxo" id="fluxo"><svg id="fluxo-svg" aria-hidden="true"><g id="g-edges"></g><g id="g-pulses"></g></svg></div></div>
     <div class="fluxo-rodape" id="fluxo-rodape"></div>
   </section>
+
+  <div class="duas" data-abas="papel">
+    <section class="card" id="card-limit" aria-live="polite">
+      <div class="card-head"><h2>Entrada limit</h2><span class="chip" id="lim-meta">compra −0,6% · válida 1 h</span></div>
+      <div id="lim-corpo"><p class="vazio">carregando…</p></div>
+    </section>
+    <section class="card" id="card-veto" aria-live="polite">
+      <div class="card-head"><h2>Veto de queda</h2><span class="chip" id="veto-meta">só no papel</span></div>
+      <div id="veto-corpo"><p class="vazio">carregando…</p></div>
+    </section>
+  </div>
 
   <section class="card" id="radar" data-abas="papel">
     <div class="card-head"><h2>Radar das moedas · o que o motor está olhando</h2><span class="chip" id="radar-meta">aguardando o próximo ciclo</span></div>
@@ -523,6 +559,84 @@
     setHtml(ge, html); setHtml(gp, pul);
   }
 
+  // ---------------------------------------------------------------- entrada limit (D-210/D-019) e veto de queda (D-021), só no modo papel
+  var FILL_ATRAVESSA = 0.0005;   // D-019: a limit só preenche quando o preço passa 0,05% abaixo do limite
+  function numeroOuNulo(valor) { return typeof valor === 'number' && isFinite(valor) ? valor : null; }
+  function inteiro(valor) { return numeroOuNulo(valor) == null ? 0 : Math.max(0, Math.round(valor)); }
+  function objeto(valor) { return valor && typeof valor === 'object' && !Array.isArray(valor) ? valor : null; }
+  function epochDoIso(texto) { if (typeof texto !== 'string') return null; var instante = Date.parse(texto); return isNaN(instante) ? null : instante / 1000; }
+  function dataHoraCurta(epoch) {
+    var data = new Date(epoch * 1000);
+    return (data.toDateString() === new Date().toDateString() ? 'hoje ' : pad2(data.getDate()) + '/' + pad2(data.getMonth() + 1) + ' ') + hm(epoch);
+  }
+  function estadoSemDados(estado) { return !estado || estado.existe === false || !!estado.erro; }
+  var SEM_ESTADO = '<p class="vazio">sem dados · o modo papel ainda não gravou o <code>estado.json</code> (a carteira nova nasce com 15 USDT na próxima subida)</p>';
+  function mini(rotulo, valor) { return '<div class="mini"><div class="k">' + rotulo + '</div><div class="n">' + valor + '</div></div>'; }
+  function renderEntradaLimit() {
+    if (MODO !== 'papel') return;
+    var estado = dados.estado || {}, corpo = $('lim-corpo');
+    if (estadoSemDados(estado)) { setHtml(corpo, SEM_ESTADO); return; }
+    var limit = objeto(estado.entradaLimit);
+    if (!limit) { setHtml(corpo, '<p class="vazio">ainda sem dados (este <code>estado.json</code> é de uma versão do papel sem entrada limit)</p>'); return; }
+    var preenchidas = inteiro(limit.preenchidas), expiradas = inteiro(limit.expiradas), encerradas = preenchidas + expiradas;
+    var taxa = numeroOuNulo(limit.taxaPreenchimentoPct);
+    if (taxa == null && encerradas) taxa = preenchidas / encerradas * 100;
+    var tempoMedio = numeroOuNulo(limit.tempoMedioAteFillSeg), pendente = objeto(limit.pendente);
+    var html = '<p class="explica">No papel a compra vira uma ordem limit 0,6% abaixo do preço do sinal, válida por 1 h. Só preenche se o preço passar do limite em 0,05%; senão expira. Contagem acumulada entre reinícios.</p>' +
+      '<div class="destaque"><div class="k">Taxa de preenchimento</div><div class="v">' + (taxa == null ? '—' : Math.round(taxa) + '%') + '</div>' +
+      '<div class="s">' + (encerradas ? '<b>' + preenchidas + ' de ' + encerradas + (encerradas === 1 ? ' ordem' : ' ordens') + '</b> preenchidas · conta só as encerradas (preenchidas ou expiradas)' : 'nenhuma ordem encerrada ainda') + (pendente ? ' · a pendente ainda não conta' : '') + '</div>' +
+      '<div class="trilho-p" role="img" aria-label="taxa de preenchimento ' + (taxa == null ? 'sem dados' : Math.round(taxa) + '%') + '"><i style="width:' + Math.min(100, Math.max(0, taxa || 0)).toFixed(1) + '%"></i></div></div>' +
+      '<div class="minis">' + mini('Colocadas', num(inteiro(limit.colocadas), 0)) + mini('Preenchidas', num(preenchidas, 0)) + mini('Expiradas', num(expiradas, 0)) +
+      mini('Tempo médio até o fill', tempoMedio == null ? '—' : dur(tempoMedio)) + '</div>';
+    if (pendente) {
+      var agora = agoraEp(), expira = numeroOuNulo(pendente.expiraEpoch), colocada = numeroOuNulo(pendente.colocadaEpoch);
+      var precoLimite = numeroOuNulo(pendente.precoLimite), precoSinal = numeroOuNulo(pendente.precoSinal), reservado = numeroOuNulo(pendente.bloqueadoUSDT);
+      var restante = expira == null ? null : expira - agora;
+      var textoRestante = restante == null ? 'validade desconhecida' : restante > 0 ? 'faltam ' + Math.ceil(restante / 60) + ' min' : 'validade acabou · sai no próximo ciclo';
+      var desconto = precoSinal && precoLimite != null ? (precoLimite / precoSinal - 1) * 100 : null;
+      var decorrido = expira != null && colocada != null && expira > colocada ? Math.min(100, Math.max(0, (agora - colocada) / (expira - colocada) * 100)) : 0;
+      html += '<div class="pendente"><div class="k">Ordem pendente</div>' +
+        '<div class="linha-p"><b>' + esc(pendente.moeda || '?') + '</b> · limite US$ ' + preco(precoLimite) + ' · <b>' + textoRestante + '</b></div>' +
+        '<div class="s">' + (precoSinal != null ? 'sinal US$ ' + preco(precoSinal) + (desconto != null ? ' (' + pct(desconto) + ')' : '') + ' · ' : '') +
+        (precoLimite != null ? 'preenche se o preço chegar a ≤ US$ ' + preco(precoLimite * (1 - FILL_ATRAVESSA)) : '') +
+        (reservado ? ' · US$ ' + num(reservado, 2) + ' reservados' : '') + (colocada != null ? ' · colocada ' + dataHoraCurta(colocada) : '') + '</div>' +
+        '<div class="trilho-p" role="img" aria-label="validade usada ' + Math.round(decorrido) + '%"><i style="width:' + Math.round(decorrido) + '%"></i></div></div>';
+    }
+    else html += '<div class="pendente sem">nenhuma ordem pendente agora</div>';
+    setHtml(corpo, html);
+  }
+  function renderVetoQueda() {
+    if (MODO !== 'papel') return;
+    var estado = dados.estado || {}, corpo = $('veto-corpo');
+    if (estadoSemDados(estado)) { setHtml(corpo, SEM_ESTADO); setText($('veto-meta'), 'só no papel'); return; }
+    var veto = objeto(estado.vetoQueda);
+    if (!veto) { setHtml(corpo, '<p class="vazio">ainda sem dados (o veto entra na próxima versão do papel)</p>'); setText($('veto-meta'), 'só no papel'); return; }
+    var limiteFracao = numeroOuNulo(veto.limiteFracao), emaHoras = numeroOuNulo(veto.emaHoras), esperaHoras = numeroOuNulo(veto.esperaHoras);
+    if (limiteFracao == null) limiteFracao = 0.7;
+    if (emaHoras == null) emaHoras = 336;
+    if (esperaHoras == null) esperaHoras = 24;
+    var limitePct = Math.round(limiteFracao * 100), fracao = numeroOuNulo(veto.fracaoAbaixoEma), avaliadas = inteiro(veto.moedasAvaliadas);
+    var ligado = veto.ligado === true, agora = agoraEp(), ativoAte = epochDoIso(veto.ativoAte), atualizado = epochDoIso(veto.atualizadoEm);
+    var acima = fracao != null && fracao >= limiteFracao;
+    setText($('veto-meta'), 'só no papel · média ' + num(emaHoras, 0) + ' h · limite ' + limitePct + '%');
+    var prazo = '';
+    if (ligado) prazo = ativoAte == null ? '' : ' · fica ligado até ' + dataHoraCurta(ativoAte) + (ativoAte > agora ? ' (faltam ' + dur(ativoAte - agora) + ')' : '');
+    else prazo = ativoAte != null ? ' · o último disparo valeu até ' + dataHoraCurta(ativoAte) : ' · sem disparo registrado';
+    var amplitude = fracao == null
+      ? '<div class="frase">amplitude ainda não medida' + (avaliadas ? ' (' + avaliadas + ' moedas avaliadas)' : '') + ' · limite ' + limitePct + '%</div>'
+      : '<div class="frase"><b>' + Math.round(fracao * 100) + '%</b> das ' + avaliadas + (avaliadas === 1 ? ' moeda' : ' moedas') + ' abaixo da média · limite ' + limitePct + '%</div>';
+    var larguraFracao = fracao == null ? 0 : Math.min(100, Math.max(0, fracao * 100));
+    setHtml(corpo, '<p class="explica">Quando ' + limitePct + '% ou mais das moedas estão abaixo da média de ' + num(emaHoras, 0) + ' h (EMA, ' + num(emaHoras / 24, 0) + ' dias), o papel não abre posição nova e encerra a que estiver aberta. Depois do último disparo o sinal fica ligado por ' + num(esperaHoras, 0) + ' h.</p>' +
+      '<div class="par">' +
+        '<div class="destaque ' + (ligado ? 'ligado' : 'desligado') + '"><div class="k">Estado</div><div class="v">' + (ligado ? 'LIGADO' : 'desligado') + '</div>' +
+          '<div class="s"><b>' + (ligado ? 'bloqueia entradas' : 'entradas liberadas') + '</b>' + prazo + '</div></div>' +
+        '<div class="destaque"><div class="k">Amplitude agora</div>' + amplitude +
+          '<div class="trilho-p' + (acima ? ' acima' : '') + '" role="img" aria-label="' + (fracao == null ? 'amplitude sem dados' : Math.round(fracao * 100) + '% abaixo da média, limite ' + limitePct + '%') + '"><i style="width:' + larguraFracao.toFixed(1) + '%"></i><b style="left:' + limitePct + '%" title="limite ' + limitePct + '%"></b></div></div>' +
+      '</div>' +
+      '<div class="minis">' + mini('Entradas vetadas', num(inteiro(veto.entradasVetadas), 0)) + mini('Saídas antecipadas', num(inteiro(veto.saidasAntecipadas), 0)) + '</div>' +
+      '<p class="nota-card">' + (atualizado != null ? 'medido ' + dataHoraCurta(atualizado) : 'ainda não medido') + '</p>');
+  }
+
   // ---------------------------------------------------------------- gráficos (SVG puro)
   function escala(min, max, a, b) { var span = max - min || 1; return function (v) { return a + (v - min) / span * (b - a); }; }
   function eixoTempo(x, t0, t1, H, W) {
@@ -599,13 +713,15 @@
     setHtml($('trades').tBodies[0], html || '<tr><td colspan="9" class="vazio">nenhum trade ainda · o motor compra quando uma candidata passa no Porteiro, no regime e na IA</td></tr>');
     setText($('trades-meta'), linhas.length + (linhas.length === 1 ? ' trade' : ' trades') + (Object.keys(abertas).length ? ' · * preço atual' : ''));
   }
-  var ICO = { scan: '🔭', candidata: '🧮', regime: '🧭', ia: '🤖', compra: '🟢', venda: '🔴', erro: '⚠️', inicio: '▶️', fim: '⏹️' };
-  var GRUPO = { tudo: null, decisoes: ['candidata', 'regime', 'ia', 'compra', 'venda', 'erro', 'inicio', 'fim'], trades: ['compra', 'venda'] };
+  var ICO = { scan: '🔭', candidata: '🧮', regime: '🧭', ia: '🤖', compra: '🟢', venda: '🔴', limite: '📌', veto_queda: '🛑', saida_queda: '🚪', erro: '⚠️', inicio: '▶️', fim: '⏹️' };
+  // rótulo em português dos tipos do diário; tipo sem rótulo aparece como veio
+  var ROTULO_EVENTO = { limite: 'ordem limit', veto_queda: 'veto de queda', saida_queda: 'saída por queda' };
+  var GRUPO = { tudo: null, decisoes: ['candidata', 'regime', 'ia', 'compra', 'venda', 'limite', 'veto_queda', 'saida_queda', 'erro', 'inicio', 'fim'], trades: ['compra', 'venda'] };
   function renderEventos() {
     var evs = (Array.isArray(dados.eventos) ? dados.eventos : []).slice().reverse(), g = GRUPO[filtro];
     if (g) evs = evs.filter(function (ev) { return g.indexOf(ev.tipo) >= 0; });
     setHtml($('eventos'), evs.slice(0, 80).map(function (ev) {
-      return '<li class="' + esc(ev.tipo) + '"><span class="h">' + hm(ev.epoch) + '</span><span aria-hidden="true">' + (ICO[ev.tipo] || '•') + '</span><span class="t"><b>' + esc(ev.tipo) + (ev.moeda ? ' ' + esc(ev.moeda) : '') + '</b> ' +
+      return '<li class="' + esc(ev.tipo) + '"><span class="h">' + hm(ev.epoch) + '</span><span aria-hidden="true">' + (ICO[ev.tipo] || '•') + '</span><span class="t"><b>' + esc(ROTULO_EVENTO[ev.tipo] || ev.tipo) + (ev.moeda ? ' ' + esc(ev.moeda) : '') + '</b> ' +
         esc(ev.detalhe || '') + (ev.preco != null ? ' · ' + preco(ev.preco) : '') + (ev.plPct != null ? ' · ' + pct(ev.plPct) : '') + '</span></li>';
     }).join('') || '<li><span></span><span></span><span class="t vazio">sem eventos neste filtro</span></li>');
   }
@@ -780,7 +896,7 @@
     if (novo === MODO) return;
     MODO = novo; dados = null; erro = null;
     try { history.replaceState(null, '', enderecoDaAba(ABA)); } catch (e) { }
-    ['g-eq', 'g-px', 'eventos', 'vd-lados', 'vd-meta', 'fluxo-rodape'].forEach(function (id) { var el = $(id); if (el) { el._h = null; el.innerHTML = ''; } });
+    ['g-eq', 'g-px', 'eventos', 'vd-lados', 'vd-meta', 'fluxo-rodape', 'lim-corpo', 'veto-corpo'].forEach(function (id) { var el = $(id); if (el) { el._h = null; el.innerHTML = ''; } });
     ['trades', 'hist', 'radar-tab'].forEach(function (id) { var el = $(id); if (el && el.tBodies[0]) { el.tBodies[0]._h = null; el.tBodies[0].innerHTML = ''; } });
     aplicarModo(); poll();
   }
@@ -883,7 +999,7 @@
   }
   aplicarModo();
   try { if (location.pathname + location.hash !== enderecoDaAba(ABA)) history.replaceState(null, '', enderecoDaAba(ABA)); } catch (e) { }
-  function render() { renderTopo(); renderVeredito(); renderCalibrador(); renderHistorico(); renderAbas(); renderTiles(); renderFluxo(); renderRadar(); renderEquity(); renderPreco(); renderTrades(); renderEventos(); }
+  function render() { renderTopo(); renderVeredito(); renderCalibrador(); renderHistorico(); renderAbas(); renderTiles(); renderFluxo(); renderEntradaLimit(); renderVetoQueda(); renderRadar(); renderEquity(); renderPreco(); renderTrades(); renderEventos(); }
   function poll() {
     var pedido = MODO;
     fetch(pedido + '.json', { cache: 'no-store' }).then(function (r) {
