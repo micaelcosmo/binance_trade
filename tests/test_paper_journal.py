@@ -41,7 +41,11 @@ ESTADO_SCHEMA = {
     "trades": int, "ganhos": int, "perdas": int, "ciclos": int,
     "posicao": (dict, type(None)), "ultimoScan": (dict, type(None)), "funil": dict,
     "entradaLimit": dict,                                   # D-210 (T-131)
+    "vetoQueda": dict,                                      # D-021 (T-134)
 }
+VETO_QUEDA_SCHEMA = {"ligado": bool, "fracaoAbaixoEma": (float, int, type(None)), "moedasAvaliadas": int,
+                     "limiteFracao": float, "emaHoras": int, "esperaHoras": int, "ativoAte": (str, type(None)),
+                     "entradasVetadas": int, "saidasAntecipadas": int, "atualizadoEm": (str, type(None))}
 ENTRADA_LIMIT_SCHEMA = {"colocadas": int, "preenchidas": int, "expiradas": int,
                         "taxaPreenchimentoPct": (float, int, type(None)),
                         "tempoMedioAteFillSeg": (float, int, type(None)), "pendente": (dict, type(None))}
@@ -56,6 +60,15 @@ EVENTO_SCHEMA = {"hora": str, "epoch": NUM, "tipo": str, "moeda": (str, type(Non
                  "plPct": (float, int, type(None))}
 EQUITY_SCHEMA = {"epoch": NUM, "equity": NUM, "usdt": NUM, "posicao": NUM}
 PRECOS_SCHEMA = {"epoch": NUM, "moeda": str, "preco": NUM, "alvo": NUM, "stop": NUM}
+
+
+def check_veto_queda(veto):
+    """Contrato do bloco vetoQueda (D-021): chaves exatas; ``ligado`` é bool."""
+    assert set(veto) == set(VETO_QUEDA_SCHEMA), sorted(veto)
+    for key, expected_type in VETO_QUEDA_SCHEMA.items():
+        assert isinstance(veto[key], expected_type), f"vetoQueda.{key}={veto[key]!r}"
+        if expected_type is not bool:
+            assert not isinstance(veto[key], bool), f"vetoQueda.{key}={veto[key]!r}"
 
 
 def check_schema(row, schema, where):
@@ -76,6 +89,7 @@ def check_estado(path):
     assert estado["modo"] == "papel" and estado["ia"] == "stub"
     check_schema(estado["funil"], FUNIL_SCHEMA, "funil")
     check_schema(estado["entradaLimit"], ENTRADA_LIMIT_SCHEMA, "entradaLimit")
+    check_veto_queda(estado["vetoQueda"])
     if estado["posicao"] is not None:
         check_schema(estado["posicao"], POSICAO_SCHEMA, "posicao")
     if estado["ultimoScan"] is not None:

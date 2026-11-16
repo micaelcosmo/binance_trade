@@ -171,3 +171,21 @@ ai_cooldown_minutes=45
 # limit_entry_enabled = true
 # limit_entry_offset_pct = 0.6
 # limit_entry_validity_seconds = 3600
+#
+# Veto de queda D1 (D-021) — SO NO MODO PAPEL, ligado por padrao para medir:
+# amplitude = fracao das moedas de fall_veto_breadth_coins cujo fechamento da
+# ultima vela de 1h fechada esta abaixo da EMA de N horas. A lista padrao sao as
+# 11 moedas da simulacao (o limite de 70% foi calibrado nelas) e NAO depende do
+# supported_coin_list (as moedas que o bot opera continuam as mesmas). Precisa de
+# pelo menos max(3, tamanho da lista / 2) moedas com dado valido. Com amplitude >= o limite, o motor nao
+# abre entrada nova (nem chama a IA) e, se fall_veto_early_exit = true, vende a
+# posicao aberta a mercado no scout seguinte. Depois do ultimo disparo espera
+# fall_veto_hold_hours sem novo disparo para voltar a entrar (variante D1 da
+# simulacao modo queda). No modo real estas chaves sao IGNORADAS e, se
+# fall_veto_enabled = true estiver escrito aqui fora do papel, o motor avisa no log.
+# fall_veto_enabled = true
+# fall_veto_breadth_ema_hours = 336
+# fall_veto_breadth_min_fraction = 0.7
+# fall_veto_hold_hours = 24
+# fall_veto_early_exit = true
+# fall_veto_breadth_coins = ADA,AVAX,BNB,BTC,DOGE,ETH,LINK,POL,SOL,TRUMP,XRP

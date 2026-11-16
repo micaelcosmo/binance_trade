@@ -11,7 +11,8 @@ from binance.enums import *
 
 from binance_trade_bot.atomic_io import atomic_write_json
 from binance_trade_bot.models.ai_agent import MarketAnalyzer
-from binance_trade_bot.strategies.profit_gain_params import ProfitGainParams, resolve_params
+from binance_trade_bot.strategies.fall_veto import FallDetector
+from binance_trade_bot.strategies.profit_gain_params import ProfitGainParams, parse_coin_list, resolve_params
 
 
 class Strategy:
@@ -93,8 +94,17 @@ class Strategy:
         self.cooldown_scouts_without_mining = 0
         # D-210: entrada limit pendente (so modo papel; sempre None no real).
         self.pending_limit_entry = None
+        # D-021: detector de queda D1 (so modo papel; sempre None no real).
+        self.fall_detector = None
+        self._restored_fall_veto_state = None
+        self._fall_veto_counted_hours = set()
         self._load_state() 
         self._warn_limit_entry_outside_paper()
+        if self._fall_veto_active():
+            # universo da amplitude = fall_veto_breadth_coins (11 moedas da sim), nao a SUPPORTED_COIN_LIST
+            self.fall_detector = FallDetector(self.binance_client, parse_coin_list(self.params.fall_veto_breadth_coins),
+                                              self.base_coin, self.params, self.system_logger,
+                                              restored_state=self._restored_fall_veto_state)
         
         self.active_current_price = 0.0
         self.active_target_price = 0.0
@@ -159,6 +169,8 @@ class Strategy:
                     # D-210: ordem limit pendente so e recarregada no modo papel (fail-closed no real).
                     if self._is_paper_mode():
                         self.pending_limit_entry = state_data.get("pending_limit_entry") or None
+                        # D-021: ultimo estado conhecido do detector (vale ate a 1a conta nova)
+                        self._restored_fall_veto_state = state_data.get("fall_veto_state")
                     
                     saved_date = state_data.get("current_date", "")
                     if saved_date == datetime.now().strftime("%Y-%m-%d"):
@@ -199,6 +211,8 @@ class Strategy:
                 state_payload["operation_quantity"] = self.registered_operation_quantity
             if self.pending_limit_entry:
                 state_payload["pending_limit_entry"] = self.pending_limit_entry
+            if self.fall_detector is not None:
+                state_payload["fall_veto_state"] = self.fall_detector.export_state()
             atomic_write_json(self._state_path("profit_gain_state.json"), state_payload)
         except Exception as write_error:
             self.system_logger.error(f"Erro ao salvar estado local: {write_error}")
@@ -226,13 +240,30 @@ class Strategy:
         return bool(self.params.limit_entry_enabled) and self._is_paper_mode()
 
     def _warn_limit_entry_outside_paper(self):
-        """Aviso unico se alguem ligou explicitamente a entrada limit fora do papel."""
+        """Aviso unico se alguem ligou explicitamente a entrada limit ou o veto de queda fora do papel."""
         explicit_keys = getattr(self.system_configuration, "PROFIT_GAIN_EXPLICIT_KEYS", None) or ()
         if (not self._is_paper_mode() and self.params.limit_entry_enabled
                 and "limit_entry_enabled" in explicit_keys):
             self.system_logger.warning(
                 "⚠️ [ENTRADA LIMIT] limit_entry_enabled=true é só para o modo papel (D-210). "
                 "No modo real o parâmetro é ignorado: a entrada continua a mercado.")
+        if (not self._is_paper_mode() and self.params.fall_veto_enabled
+                and "fall_veto_enabled" in explicit_keys):
+            self.system_logger.warning(
+                "⚠️ [MODO QUEDA] fall_veto_enabled=true é só para o modo papel (D-021). "
+                "No modo real o parâmetro é ignorado: sem veto de queda nem saída antecipada.")
+
+    def _fall_veto_active(self):
+        """D-021: veto de queda D1 so no modo papel. No real, sempre False."""
+        return bool(self.params.fall_veto_enabled) and self._is_paper_mode()
+
+    def _fall_veto_on(self):
+        """Detector ligado agora (sempre False no real: o detector nem existe)."""
+        return self.fall_detector is not None and self._fall_veto_active() and self.fall_detector.is_on()
+
+    def _fall_veto_fraction_text(self):
+        fraction = (self.fall_detector.state.get("fracao") if self.fall_detector is not None else None)
+        return f"{float(fraction) * 100:.0f}%" if fraction is not None else "n/d"
 
     def _check_daily_reset(self):
         today_date = datetime.now().strftime("%Y-%m-%d")
@@ -1188,11 +1219,117 @@ class Strategy:
         self._save_state()
         self._journal_event("on_buy", coin_symbol, executed_buy_price, self.active_altcoin_quantity, calculated_atr_stop)
 
+    # ------------------------------------- D-021: veto de queda D1 (so papel)
+    def _register_fall_entry_veto(self, ai_batch_payload, dossier_cache):
+        """Detector ligado com candidatas: nao chama a IA e registra o veto
+        (o diario conta no maximo 1 veto por vela de 1h do detector)."""
+        detector_state = self.fall_detector.state if self.fall_detector is not None else {}
+        candidate_coins = [asset.get("coin") for asset in ai_batch_payload]
+        fraction_text = self._fall_veto_fraction_text()
+        minimum_text = f"{float(self.params.fall_veto_breadth_min_fraction) * 100:.0f}%"
+        self.last_dossier = dossier_cache
+        self.last_ai_verdict = f"🌧️ MODO QUEDA: entrada vetada (amplitude {fraction_text} ≥ {minimum_text})"
+        self.system_status_ui = "Modo queda: entradas vetadas"
+        self.full_ai_report = (f"[{datetime.now().strftime('%H:%M:%S')}]\n\n🌧️ VETADO PELO MODO QUEDA (D1)\n\n"
+                               f"{fraction_text} das moedas abaixo da EMA de {int(self.params.fall_veto_breadth_ema_hours)}h "
+                               f"(limite {minimum_text}). Candidatas não enviadas à IA: {', '.join(map(str, candidate_coins))}.")
+        hour_key = detector_state.get("hora_ms")
+        if hour_key not in self._fall_veto_counted_hours:
+            self._fall_veto_counted_hours.add(hour_key)
+            self.system_logger.info(f"🌧️ [MODO QUEDA] Entrada vetada: amplitude {fraction_text} ≥ {minimum_text}. "
+                                    f"Candidatas: {', '.join(map(str, candidate_coins))}.")
+        self._journal_event("on_fall_veto", candidate_coins, detector_state.get("fracao"), hour_key,
+                            detector_state.get("ativo_ate_epoch"))
+
+    def _cancel_pending_limit_for_fall_veto(self):
+        """Ordem limit ainda aberta quando o detector liga: cancela (nao vira entrada nova)."""
+        pending_entry = self.pending_limit_entry
+        if not pending_entry:
+            return
+        self.system_logger.info(f"🌧️ [MODO QUEDA] Cancelando a ordem limit pendente de {pending_entry.get('coin')} "
+                                f"(amplitude {self._fall_veto_fraction_text()}).")
+        try:
+            self.binance_client.cancel_order(symbol=pending_entry["symbol"], orderId=pending_entry["order_id"])
+        except Exception as cancel_error:
+            self.system_logger.error(f"[PAPEL] Falha ao cancelar a ordem limit no modo queda: {cancel_error}")
+        if self._process_pending_limit_entry() == "expired":
+            detector_state = self.fall_detector.state if self.fall_detector is not None else {}
+            self._journal_event("on_fall_veto", [pending_entry.get("coin")], detector_state.get("fracao"),
+                                detector_state.get("hora_ms"), detector_state.get("ativo_ate_epoch"))
+
+    def _execute_fall_exit(self):
+        """Saida antecipada: vende a mercado a posicao aberta com o detector ligado.
+        Retorna True se vendeu; falha = loga e o ciclo segue normal (stops continuam valendo)."""
+        coin_symbol = self.current_operation_coin
+        market_symbol = f"{coin_symbol}{self.base_coin}"
+        fraction_text = self._fall_veto_fraction_text()
+        try:
+            ticker_info = self.binance_client.get_symbol_ticker(symbol=market_symbol)
+            current_close_price = float(ticker_info['price'])
+            self._unlock_balance(market_symbol)
+            free_balance = self._get_balance(coin_symbol, free_only=True)
+            if free_balance * current_close_price < self.params.min_position_value:
+                return False                     # posicao sumiu/pequena: o fluxo normal encerra
+            ignore_tick, step_size_val = self.get_precision_filters(market_symbol)
+            exit_response = self.binance_client.create_order(
+                symbol=market_symbol, side=SIDE_SELL, type=ORDER_TYPE_MARKET,
+                quantity=self.format_decimal(free_balance, step_size_val))
+        except Exception as exit_error:
+            self.system_logger.error(f"❌ [MODO QUEDA] Falha na saída antecipada de {market_symbol}: {exit_error}")
+            return False
+
+        executed_price = self._extract_avg_fill_price(exit_response, current_close_price)
+        reference_buy_price = self.active_buy_price if self.active_buy_price > 0 else current_close_price
+        result_pct = ((current_close_price - reference_buy_price) / reference_buy_price) * 100
+        self.system_logger.warning(f"🌧️ MODO QUEDA: saída antecipada de {coin_symbol} a mercado "
+                                   f"(amplitude {fraction_text} das moedas abaixo da EMA de "
+                                   f"{int(self.params.fall_veto_breadth_ema_hours)}h). P/L da operação: {result_pct:+.2f}%")
+        self._journal_event("on_sell", coin_symbol, current_close_price, "SAIDA_QUEDA", result_pct, exit_response)
+        self._journal_event("on_fall_exit", coin_symbol, executed_price, result_pct,
+                            self.fall_detector.state.get("fracao") if self.fall_detector is not None else None)
+
+        if result_pct > 0:
+            self.trades_won += 1
+        else:
+            self.trades_lost += 1
+        self.daily_profit_pct += result_pct
+        self.daily_trades += 1
+        self.daily_history.append({
+            "time": datetime.now().strftime("%H:%M:%S"),
+            "coin": coin_symbol,
+            "result": f"{result_pct:+.2f}%",
+            "reason": "SAIDA_QUEDA"
+        })
+        self.in_operation = False
+        self.current_operation_coin = None
+        self.active_monitor_drop_pct, self.active_buy_price, self.active_current_price, self.active_target_price, self.active_altcoin_quantity, self.peak_profit_pct = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+        self.chart_data_cache = []
+        self.active_dynamic_stop_loss = 0.0
+        self.current_coin_change_pct = 0.0
+        self.system_status_ui = "Modo queda: posição vendida, em USDT"
+        self._clear_operation_registry()
+        self._save_state()
+        return True
+
     def scan_market(self):
+        # D-021 (so papel): o detector de queda e recalculado a cada vela de 1h
+        # nova, antes de tudo e independente da mineracao espacada (D-403).
+        if self.fall_detector is not None:
+            if self.fall_detector.update():
+                self._save_state()
+        fall_veto_on = self._fall_veto_on()
+
         # D-210 (so papel): resolve a entrada limit pendente antes de tudo. Se
         # preencheu, o ciclo segue ja em operacao (stops avaliados abaixo).
         if self.pending_limit_entry and not self.in_operation:
-            self._process_pending_limit_entry()
+            limit_status = self._process_pending_limit_entry()
+            if limit_status == "pending" and fall_veto_on:
+                self._cancel_pending_limit_for_fall_veto()
+
+        # D-021 (so papel): detector ligado com posicao aberta = saida antecipada a mercado.
+        if fall_veto_on and self.params.fall_veto_early_exit and self.in_operation and self.current_operation_coin:
+            if self._execute_fall_exit():
+                return
 
         if not self.in_operation:
             if self.daily_profit_pct >= self.daily_profit_target_pct or self.daily_trades >= self.max_daily_trades:
@@ -1367,7 +1504,8 @@ class Strategy:
                     else:
                         if locked_time_hours >= self.params.swap_min_hold_hours:
                             swap_payload = []
-                            for asset in ai_batch_payload:
+                            # D-021 (so papel): modo queda ligado = nenhuma entrada nova, nem por swap
+                            for asset in ([] if fall_veto_on else ai_batch_payload):
                                 if asset['coin'] != self.current_operation_coin:
                                     try:
                                         cur_change_str = str(asset.get('change_24h_pct', '0')).replace('%', '').replace('+', '')
@@ -1469,6 +1607,11 @@ class Strategy:
             # mesmo que o cooldown tenha acabado entre a decisao e este ponto.
             if current_time < self.ai_cooldown_until or not mine_this_cycle:
                 self.system_status_ui = "Aguardando próxima análise..."
+                return
+
+            # D-021 (so papel): modo queda ligado = nao chama a IA nem abre entrada.
+            if ai_batch_payload and fall_veto_on:
+                self._register_fall_entry_veto(ai_batch_payload, dossier_cache)
                 return
 
             if ai_batch_payload:

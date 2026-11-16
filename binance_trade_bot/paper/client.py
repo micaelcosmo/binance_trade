@@ -10,9 +10,10 @@
   trades) são simulados sobre ``simulation.mock_exchange.MockExchange``
   (taxa 0,1%, slippage 0,05%) com respostas no formato da Binance;
 - compra LIMIT (D-210, T-131): reserva o USDT, preenche ao preço limite (maker,
-  sem slippage, taxa 0,1%) quando o preço público negocia no limite ou abaixo
-  dentro da validade (velas de 1m inteiras na janela + preço atual a cada
-  consulta) e expira/cancela depois dela (padrão 1 h), devolvendo a reserva;
+  sem slippage, taxa 0,1%) quando o preço público ATRAVESSA o limite em
+  ``LIMIT_FILL_THROUGH_PCT`` (0,05%, D-019, igual à sim-002) dentro da validade
+  (velas de 1m inteiras na janela + preço atual a cada consulta) e
+  expira/cancela depois dela (padrão 1 h), devolvendo a reserva;
 - qualquer outro método privado não mapeado levanta
   ``PaperPrivateEndpointError`` na chamada (fail-closed).
 
@@ -32,6 +33,10 @@ DEFAULT_SLIPPAGE = 0.0005
 MAX_ORDERS_KEPT = 200
 MAX_TRADES_KEPT = 500
 DEFAULT_LIMIT_VALIDITY_SECONDS = 3600.0
+# D-019: a compra limit só preenche se o preço ATRAVESSAR o limite em 0,05%
+# (mínima/preço ≤ limite × (1 − 0,05/100)); tocar o limite não basta. Mesmo
+# critério conservador da sim-002 (simulation/engine.py, limit_through_pct).
+LIMIT_FILL_THROUGH_PCT = 0.05
 MINUTE_MS = 60_000
 MAX_KLINE_PAGES = 20                 # 20 × 1000 velas de 1m ≈ 13,9 dias (validade máxima: 7 dias)
 FINAL_ORDER_STATUSES = ("FILLED", "EXPIRED", "CANCELED", "REJECTED")
@@ -164,6 +169,11 @@ class PaperWallet:
 
 def _fmt(value):
     return f"{float(value):.8f}"
+
+
+def limit_fill_trigger_price(limit_price):
+    """Preço que o mercado precisa atingir para a compra limit preencher (D-019)."""
+    return float(limit_price) * (1.0 - LIMIT_FILL_THROUGH_PCT / 100.0)
 
 
 class PaperClient:
@@ -417,6 +427,7 @@ class PaperClient:
             "lockedQuote": notional,
             "checkedUntilMs": None,
             "lowestPriceSeen": None,
+            "fillTriggerPrice": limit_fill_trigger_price(limit_price),   # D-019
             "paper": True,
         }
         self.wallet.open_orders.append(order)
@@ -464,13 +475,15 @@ class PaperClient:
         order["lowestPriceSeen"] = low_price if lowest_seen is None else min(float(lowest_seen), low_price)
 
     def _find_limit_touch(self, order, now_ms):
-        """Momento (ms) em que o preço público negociou ≤ limite dentro da validade, ou None.
+        """Momento (ms) em que o preço público atravessou o limite dentro da validade, ou None.
 
-        Regra: mínima de uma vela de 1m inteira da janela ≤ limite (fill no
-        início dessa vela) ou, enquanto válida, preço atual ≤ limite (fill agora).
-        As velas já fechadas e checadas não são buscadas de novo (``checkedUntilMs``).
+        Regra (D-019): gatilho = limite × (1 − LIMIT_FILL_THROUGH_PCT/100); mínima
+        de uma vela de 1m inteira da janela ≤ gatilho (fill no início dessa vela)
+        ou, enquanto válida, preço atual ≤ gatilho (fill agora). O preço do fill
+        continua sendo o limite. Velas já fechadas e checadas não são buscadas de
+        novo (``checkedUntilMs``).
         """
-        limit_price = float(order["price"])
+        trigger_price = limit_fill_trigger_price(float(order["price"]))
         first_minute_ms, window_end_ms = self._window_bounds(order)
         start_ms = max(first_minute_ms, int(order.get("checkedUntilMs") or 0))
         for page_number in range(MAX_KLINE_PAGES):
@@ -488,7 +501,7 @@ class PaperClient:
                     continue
                 low_price = float(kline[3])
                 self._note_low(order, low_price)
-                if low_price <= limit_price:
+                if low_price <= trigger_price:
                     return open_ms
                 if open_ms + MINUTE_MS <= now_ms:         # vela fechada: não precisa ser relida
                     order["checkedUntilMs"] = open_ms + MINUTE_MS
@@ -503,7 +516,7 @@ class PaperClient:
             except Exception:
                 return None
             self._note_low(order, current_price)
-            if current_price <= limit_price:
+            if current_price <= trigger_price:
                 return now_ms
         return None
 

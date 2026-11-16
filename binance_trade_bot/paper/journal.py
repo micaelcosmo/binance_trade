@@ -6,7 +6,10 @@
 - ``precos.jsonl``  1 linha por ciclo com posição aberta;
 - ``entradas_limit.jsonl`` 1 linha por entrada limit colocada/preenchida/expirada
   (D-210). A taxa de preenchimento do ``estado.json`` é ACUMULADA a partir
-  deste arquivo (sobrevive a reinícios; zerar = apagar o arquivo).
+  deste arquivo (sobrevive a reinícios; zerar = apagar o arquivo);
+- ``veto_queda.jsonl`` 1 linha por entrada vetada / saída antecipada do modo
+  queda D1 (D-021). ``vetoQueda.entradasVetadas`` e ``saidasAntecipadas`` são
+  ACUMULADOS a partir dele (sobrevivem a reinícios).
 
 A estratégia chama os ganchos ``on_*`` (via ``Strategy._journal_event``, que
 engole qualquer exceção do diário — o diário nunca derruba o motor). Os
@@ -22,8 +25,12 @@ from datetime import datetime
 from binance_trade_bot.atomic_io import atomic_write_json
 from binance_trade_bot.paper import PAPER_DIR
 
-EVENT_TYPES = ("scan", "candidata", "regime", "ia", "compra", "venda", "limite", "erro", "inicio", "fim")
+EVENT_TYPES = ("scan", "candidata", "regime", "ia", "compra", "venda", "limite", "veto_queda", "saida_queda",
+               "erro", "inicio", "fim")
 LIMIT_LOG = "entradas_limit.jsonl"
+FALL_VETO_LOG = "veto_queda.jsonl"
+# rótulo do evento de ordem limit encerrada sem fill (status da exchange → português)
+LIMIT_STATUS_LABELS = {"EXPIRED": "expirou", "CANCELED": "cancelada", "REJECTED": "recusada"}
 SELL_REASONS = {
     "TAKE_PROFIT": "trailing",
     "STOP_LOSS_DINAMICO": "stop_atr",
@@ -31,6 +38,7 @@ SELL_REASONS = {
     "VENDA_MANUAL": "forcada",
     "FORCADA": "forcada",
     "SWAP": "swap",
+    "SAIDA_QUEDA": "saida_queda",
 }
 FUNIL_KEYS = ("varridas", "candidatas", "bloqueadasRegime", "enviadasIA", "aprovadasIA", "compras", "vendas")
 MAX_DETAIL = 200
@@ -69,9 +77,12 @@ class PaperJournal:
         self.ultimo_scan = None
         self._cycle = None
         self.limit_stats = {"colocadas": 0, "preenchidas": 0, "expiradas": 0, "somaSegundosAteFill": 0.0}
+        self.fall_veto_stats = {"entradasVetadas": 0, "saidasAntecipadas": 0}
+        self.last_vetoed_hour_ms = None
         os.makedirs(base_dir, exist_ok=True)
         self._restore_last_scan()
         self._restore_limit_stats()
+        self._restore_fall_veto_stats()
 
     # ----------------------------------------------------------- arquivos
     def _path(self, name):
@@ -106,6 +117,25 @@ class PaperJournal:
                 except ValueError:
                     continue
                 self._count_limit_row(row)
+
+    def _restore_fall_veto_stats(self):
+        """D-021: entradas vetadas e saídas antecipadas acumuladas entre processos."""
+        path = self._path(FALL_VETO_LOG)
+        if not os.path.exists(path):
+            return
+        with open(path, "r", encoding="utf-8", errors="replace") as veto_handle:
+            for line in veto_handle:
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(row, dict):
+                    continue
+                if row.get("evento") == "entrada_vetada":
+                    self.fall_veto_stats["entradasVetadas"] += 1
+                    self.last_vetoed_hour_ms = row.get("horaDetectorMs")
+                elif row.get("evento") == "saida_antecipada":
+                    self.fall_veto_stats["saidasAntecipadas"] += 1
 
     def _count_limit_row(self, row):
         outcome = row.get("evento") if isinstance(row, dict) else None
@@ -260,8 +290,9 @@ class PaperJournal:
         self._limit_row("expirada", coin, precoLimite=limit_price, precoMinimoVisto=lowest_seen,
                         status=str(final_status or "EXPIRED"))
         lowest_text = f"; mínima vista {float(lowest_seen):.8g}" if _num(lowest_seen) is not None else ""
+        status_label = LIMIT_STATUS_LABELS.get(str(final_status or "").upper(), "sem confirmação")
         self.event("limite", moeda=coin, preco=limit_price,
-                   detalhe=f"Ordem limit {str(final_status or 'EXPIRED').lower()} sem fill{lowest_text}")
+                   detalhe=f"Ordem limit {status_label} sem fill{lowest_text}")
         self._set_result(f"ORDEM LIMIT EXPIRADA: {coin}")
 
     def limit_summary(self, strategy=None):
@@ -287,6 +318,61 @@ class PaperJournal:
             "taxaPreenchimentoPct": round(filled / resolved * 100.0, 2) if resolved else None,
             "tempoMedioAteFillSeg": round(self.limit_stats["somaSegundosAteFill"] / filled, 1) if filled else None,
             "pendente": pending_summary,
+        }
+
+    # ------------------------------------------------ modo queda D1 (D-021)
+    def on_fall_veto(self, coins, fraction, hour_ms=None, active_until_epoch=None):
+        """Entrada vetada pelo detector; conta no máximo 1 por vela de 1h do detector."""
+        fraction_text = f"{float(fraction) * 100:.1f}%" if _num(fraction) is not None else "n/d"
+        self._set_result(f"MODO QUEDA: entrada vetada (amplitude {fraction_text})")
+        if hour_ms is not None and hour_ms == self.last_vetoed_hour_ms:
+            return False
+        self.last_vetoed_hour_ms = hour_ms
+        self.fall_veto_stats["entradasVetadas"] += 1
+        now = float(self._clock())
+        coin_list = [str(coin) for coin in (coins or []) if coin]
+        self._append(FALL_VETO_LOG, {"hora": _iso(now), "epoch": now, "evento": "entrada_vetada",
+                                     "moedas": coin_list, "fracaoAbaixoEma": _num(fraction),
+                                     "horaDetectorMs": hour_ms, "ativoAteEpoch": _num(active_until_epoch)})
+        self.event("veto_queda", moeda=coin_list[0] if coin_list else None,
+                   detalhe=f"Entrada vetada (modo queda): amplitude {fraction_text} abaixo da EMA; "
+                           f"candidatas {','.join(coin_list)}")
+        return True
+
+    def on_fall_exit(self, coin, price, pl_pct, fraction=None):
+        """Saída antecipada a mercado com o detector ligado."""
+        fraction_text = f"{float(fraction) * 100:.1f}%" if _num(fraction) is not None else "n/d"
+        self.fall_veto_stats["saidasAntecipadas"] += 1
+        now = float(self._clock())
+        self._append(FALL_VETO_LOG, {"hora": _iso(now), "epoch": now, "evento": "saida_antecipada", "moeda": coin,
+                                     "preco": _num(price), "plPct": _num(pl_pct), "fracaoAbaixoEma": _num(fraction)})
+        self.event("saida_queda", moeda=coin, preco=price, pl_pct=pl_pct,
+                   detalhe=f"Saída antecipada (modo queda): {coin} P/L {float(pl_pct):+.2f}% | amplitude {fraction_text}")
+        self._set_result(f"MODO QUEDA: saída antecipada de {coin} ({float(pl_pct):+.2f}%)")
+
+    def fall_veto_summary(self, strategy=None):
+        """Bloco ``vetoQueda`` do estado (contrato D-021 lido pelo painel)."""
+        params = getattr(strategy, "params", None) if strategy is not None else None
+        if params is None:
+            from binance_trade_bot.strategies.profit_gain_params import ProfitGainParams
+            params = ProfitGainParams()
+        detector = getattr(strategy, "fall_detector", None) if strategy is not None else None
+        detector_state = detector.export_state() if detector is not None else {}
+        is_on = bool(detector_state.get("ligado")) and detector is not None
+        active_until_epoch = _num(detector_state.get("ativo_ate_epoch"))
+        updated_epoch = _num(detector_state.get("atualizado_epoch"))
+        fraction = _num(detector_state.get("fracao"))
+        return {
+            "ligado": is_on,
+            "fracaoAbaixoEma": round(fraction, 4) if fraction is not None else None,
+            "moedasAvaliadas": int(detector_state.get("moedas") or 0),
+            "limiteFracao": float(params.fall_veto_breadth_min_fraction),
+            "emaHoras": int(params.fall_veto_breadth_ema_hours),
+            "esperaHoras": int(params.fall_veto_hold_hours),
+            "ativoAte": _iso(active_until_epoch) if (is_on and active_until_epoch is not None) else None,
+            "entradasVetadas": int(self.fall_veto_stats["entradasVetadas"]),
+            "saidasAntecipadas": int(self.fall_veto_stats["saidasAntecipadas"]),
+            "atualizadoEm": _iso(updated_epoch) if updated_epoch is not None else None,
         }
 
     def on_error(self, message, coin=None):
@@ -420,6 +506,7 @@ class PaperJournal:
             "ultimoScan": self.ultimo_scan,
             "funil": dict(self.funil),
             "entradaLimit": self.limit_summary(strategy),
+            "vetoQueda": self.fall_veto_summary(strategy),
         }
 
     def write_state(self, strategy=None, now=None):

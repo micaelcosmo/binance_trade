@@ -60,7 +60,26 @@ DECIDED_VALUES = {
     "limit_entry_enabled": True,
     "limit_entry_offset_pct": 0.6,
     "limit_entry_validity_seconds": 3600.0,
+    # T-134 (D-021: veto de queda D1, só no modo papel)
+    "fall_veto_enabled": True,
+    "fall_veto_breadth_ema_hours": 336,
+    "fall_veto_breadth_min_fraction": 0.7,
+    "fall_veto_hold_hours": 24,
+    "fall_veto_early_exit": True,
+    "fall_veto_breadth_coins": "ADA,AVAX,BNB,BTC,DOGE,ETH,LINK,POL,SOL,TRUMP,XRP",   # 11 moedas de data/sim
 }
+
+
+def test_fall_veto_breadth_coins_parse_and_validation():
+    warnings = []
+    params = load_profit_gain_params(_parser("[profit_gain]\nfall_veto_breadth_coins = eth, sol ,ADA,eth\n"),
+                                     warn=warnings.append)
+    assert params.fall_veto_breadth_coins == "ETH,SOL,ADA" and warnings == []
+    for invalid_value in ("ETH,SOL", "", "ETH,SO-L,ADA"):            # < 3 moedas, vazio, caractere inválido
+        params = load_profit_gain_params(_parser(f"[profit_gain]\nfall_veto_breadth_coins = {invalid_value}\n"),
+                                         warn=warnings.append)
+        assert params.fall_veto_breadth_coins == ProfitGainParams().fall_veto_breadth_coins
+    assert len(warnings) == 3
 
 
 def test_defaults_match_historical_values():

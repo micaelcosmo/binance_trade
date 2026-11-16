@@ -161,13 +161,44 @@ def test_touch_in_placement_minute_does_not_count(work_dir):
     assert client.get_order(symbol="ETHUSDT", orderId=order["orderId"])["status"] == "NEW"
 
 
-def test_current_price_at_limit_fills_immediately(work_dir):
+def test_current_price_through_limit_fills_immediately(work_dir):
     client, wallet, public, clock = _paper_client(work_dir)
     order = client.create_order(symbol="ETHUSDT", side="BUY", type="LIMIT", quantity="0.1493", price="99.40")
     clock.advance(10)
-    public.prices["ETHUSDT"] = 99.40
+    public.prices["ETHUSDT"] = 99.40                                    # tocou: ainda não (D-019)
+    assert client.get_order(symbol="ETHUSDT", orderId=order["orderId"])["status"] == "NEW"
+    public.prices["ETHUSDT"] = 99.35                                    # ≤ 99,40 × 0,9995 = 99,3503
     filled = client.get_order(symbol="ETHUSDT", orderId=order["orderId"])
     assert filled["status"] == "FILLED" and filled["updateTime"] == int(clock.now * 1000)
+    assert float(filled["fills"][0]["price"]) == pytest.approx(99.40)
+
+
+# ---------------------------------------- D-019: atravessar 0,05% (T-133)
+@pytest.mark.parametrize("minute_low, expected_status", [
+    (99.40, "NEW"),            # tocou exatamente o limite: não preenche
+    (99.36, "NEW"),            # atravessou 0,04%: ainda não
+    (99.3503, "FILLED"),       # limite × (1 − 0,0005): preenche
+    (99.30, "FILLED"),         # atravessou 0,10%
+])
+def test_minute_low_must_cross_limit_by_five_hundredths_pct(work_dir, minute_low, expected_status):
+    from binance_trade_bot.paper.client import LIMIT_FILL_THROUGH_PCT, limit_fill_trigger_price
+
+    assert LIMIT_FILL_THROUGH_PCT == 0.05
+    assert limit_fill_trigger_price(99.40) == pytest.approx(99.40 * 0.9995)
+    client, wallet, public, clock = _paper_client(work_dir)
+    order = client.create_order(symbol="ETHUSDT", side="BUY", type="LIMIT", quantity="0.1493", price="99.40")
+    assert order["fillTriggerPrice"] == pytest.approx(99.40 * 0.9995)
+    public.minute_lows[("ETHUSDT", _minute_ms(clock.now) + 2 * MINUTE_MS)] = minute_low
+    clock.advance(5 * 60)
+
+    result = client.get_order(symbol="ETHUSDT", orderId=order["orderId"])
+
+    assert result["status"] == expected_status
+    if expected_status == "FILLED":
+        assert float(result["fills"][0]["price"]) == pytest.approx(99.40)    # fill no limite, não no gatilho
+        assert wallet.balance("ETH") == pytest.approx(0.1493 * (1 - 0.001))  # taxa 0,1%
+    else:
+        assert wallet.balance("ETH") == 0.0 and wallet.locked("USDT") > 0
 
 
 def test_limit_expires_without_fill_and_refunds(work_dir):
