@@ -12,6 +12,8 @@ público de klines e as ordens vão para uma exchange mock.
 | `run_grid.py` | sim-001: grade de 101 variações paramétricas (IS 70% / OOS 30%), modos carteira e por moeda |
 | `run_sim002.py` | sim-002: variações estruturais (R:R, breakeven, parcial, time-stop, confirmação, limit/maker, custos), todas com gate SMA200 |
 | `summarize.py` | tabelas markdown a partir dos CSVs |
+| `modo_queda.py` | UNIT-014: detector de queda + saída antecipada sobre a profit_gain, janelas de 10 d com 15 USDT e ciclos seguidos (réguas D-018); relatório `reports/tese-queda-001.md` |
+| `modo_queda_variantes.py` | variantes do modo queda por rodada (com o diagnóstico de cada uma) |
 | `reports/` | relatório `sim-001-calibracao.md` + CSVs |
 
 ## Como rodar (Windows, Git Bash)

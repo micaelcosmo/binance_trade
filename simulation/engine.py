@@ -327,8 +327,15 @@ def stop_pct(f: Features, p: Params) -> np.ndarray:
 
 # ================================================================= saída
 def simulate_position(f: Features, i: int, sl_pct: float, p: Params, start: Optional[int] = None,
-                      ref: Optional[float] = None, fill_bar_stop_only: bool = False):
+                      ref: Optional[float] = None, fill_bar_stop_only: bool = False,
+                      last_bar: Optional[int] = None, exit_flags: Optional[np.ndarray] = None):
     """Simula a posição decidida na vela ``i``.
+
+    Extensões do modo queda (UNIT-014; ``None`` = comportamento original, idêntico ao da sim-001/002):
+    ``last_bar`` = última vela da janela (posição ainda aberta sai no close dela, motivo ``FIM_JANELA``,
+    para marcação a mercado); ``exit_flags`` = máscara booleana por vela de 15m do detector de queda:
+    no modo ``intrabar``, se a vela ``j-1`` (já com a posição aberta) fechou com o detector ligado, vende
+    na abertura da vela ``j`` (``SAIDA_QUEDA``); no modo ``close``, vende no close da própria vela.
 
     Mercado: entrada no open de ``i+1``; gatilhos relativos ao close[i] (como o
     live). Limit: ``start`` = vela do fill, ``ref`` = preço limite e, na vela do
@@ -400,7 +407,7 @@ def simulate_position(f: Features, i: int, sl_pct: float, p: Params, start: Opti
         j0 = start + 1
 
     if p.check == "close":
-        for j in range(j0, n):
+        for j in range(j0, n if last_bar is None else min(n, last_bar + 1)):
             held = ot[j] + 900_000 - entry_t
             if max_hold_ms is not None and held >= max_hold_ms:
                 mae_at(L[j])
@@ -421,10 +428,16 @@ def simulate_position(f: Features, i: int, sl_pct: float, p: Params, start: Opti
                 do_partial(j, cj)
             if ts_ms is not None and held >= ts_ms and st["peak"] < p.time_stop_min_pct:
                 return done(j, cj, "TIME_STOP")
+            if exit_flags is not None and exit_flags[j]:
+                return done(j, cj, "SAIDA_QUEDA")
+        if last_bar is not None and last_bar < n:
+            return done(last_bar, C[last_bar], "FIM_JANELA")
         return done(n - 1, C[n - 1], "FIM_DADOS")
 
-    for j in range(j0, n):
+    for j in range(j0, n if last_bar is None else min(n, last_bar + 1)):
         o, h, lo, c = O[j], H[j], L[j], C[j]
+        if exit_flags is not None and j > start and exit_flags[j - 1]:
+            return done(j, o, "SAIDA_QUEDA")
         held = ot[j] - entry_t
         if max_hold_ms is not None and held >= max_hold_ms:
             return done(j, o, "TIMEOUT")
@@ -464,6 +477,8 @@ def simulate_position(f: Features, i: int, sl_pct: float, p: Params, start: Opti
                 if px <= lvl:
                     return done(j, min(lvl, prev), why)
             prev = px
+    if last_bar is not None and last_bar < n:
+        return done(last_bar, C[last_bar], "FIM_JANELA")
     return done(n - 1, C[n - 1], "FIM_DADOS")
 
 
