@@ -1,13 +1,13 @@
 # STATUS — acompanhamento de desenvolvimento
 
-> Atualizado em **2026-11-15T23:26:06-03:00** · branch `check_strategies` · versão `v3.14.0` · 97/99 tasks concluídas.
+> Atualizado em **2026-12-12T20:31:48-03:00** · branch `check_strategies` · versão `v3.14.0` · 102/104 tasks concluídas.
 > Fonte de verdade = bloco YAML no fim. Atualize via `python devpanel/track.py ...`. Painel: `python devpanel/server.py` → http://127.0.0.1:5055
 
 ## Agentes
 
 | id | nome | status | task | step atual | heartbeat |
 |---|---|---|---|---|---|
-| orquestrador | Orquestrador | waiting | T-135 | E9 entregue (v3.18.0-v3.21.1); aguardando o Micael | 2026-11-15T23:26:04-03:00 |
+| orquestrador | Orquestrador | waiting | T-139 | coordenando E10 (17:16-22:16) | 2026-12-12T20:31:46-03:00 |
 | ag-spec | Arquiteto .spec | done | T-014 | concluído | 2026-11-11T00:18:26-03:00 |
 | ag-sim | Estrategista | done | T-127 | fim 06:18: 4 salvas (fora da amostra; reprovadas no original 65–68%); média ≤ 0; ciclos seguidos encolhem o saldo; ver teses-001.md | 2026-11-15T06:18:02-03:00 |
 | ag-ui | Designer do app | done | T-031 | concluído | 2026-11-11T00:36:13-03:00 |
@@ -15,8 +15,10 @@
 | ag-paper | Modo papel | done | T-064 | concluído (processo papel segue rodando) | 2026-11-11T23:21:05-03:00 |
 | ag-nomes | Nomes completos | done | T-073 | concluído | 2026-11-11T23:46:19-03:00 |
 | ag-bot | Dev do bot | done | T-134 | concluido | 2026-11-15T23:26:03-03:00 |
-| ag-estrategista | Estrategista | done | T-132 | concluido: tese-queda-001 reprovada nas duas reguas (orig valid); relatorio pronto | 2026-11-15T22:35:57-03:00 |
+| ag-estrategista | Estrategista | done | T-138 | concluído | 2026-12-12T18:22:03-03:00 |
 | ag-painel | Dev do painel | done | T-135 | concluido | 2026-11-15T23:26:04-03:00 |
+| ag-ensaio | Ensaiador | done | T-136 | concluído | 2026-12-12T19:54:38-03:00 |
+| ag-llm | Dev da IA | done | T-137 | concluído | 2026-12-12T18:15:23-03:00 |
 
 ## Épicos
 
@@ -32,6 +34,7 @@
 | E7 | — | Novas teses de estratégia (além dos parafusos): lucro ≥ 4% em ≥ 70% das janelas de 10 d, 11 US$ | done |
 | E8 | — | Pendencias de 15/11 e consolidacao | todo |
 | E9 | — | Implementar as decisoes de 15/11 (bot, papel e tese profit_gain + modo queda) | done |
+| E10 | — | Ensaio adversarial: 11 -> 13+ USDT em ate 25 dias, IA deterministica (5h, ate 22:16) | done |
 
 ## Tasks
 
@@ -136,6 +139,11 @@
 | T-133 | E9 | D-019: fill da limit no papel exige atravessar 0,05% | done | ag-bot | 2/2 |
 | T-134 | E9 | D-021: veto de queda D1 + saida antecipada so no papel | done | ag-bot | 4/4 |
 | T-135 | E9 | D-020: painel do papel mostra entrada limit e veto de queda; UNIT-013 atualizada | done | ag-painel | 4/4 |
+| T-136 | E10 | Ensaio do bot real sobre linha do tempo simulada (historico + cenarios adversariais) | done | ag-ensaio | 5/5 |
+| T-137 | E10 | IA deterministica: config fixa, schema rigido, decisao por regra, cache, fail-closed | done | ag-llm | 5/5 |
+| T-138 | E10 | Objetivo 11 -> 13/14/15 USDT em ate 25 dias so com parametros + trava de meta | done | ag-estrategista | 5/5 |
+| T-139 | E10 | Verificacao cruzada: config congelada rodando no bot real pelo ensaio | done | orquestrador | 0/0 |
+| T-140 | E10 | Relatorio final do E10 | done | orquestrador | 0/0 |
 
 ## Decisões para o Micael
 
@@ -179,21 +187,21 @@
 
 ## Últimos eventos
 
-- `2026-11-15T23:26:04-03:00` **orquestrador** — status → waiting
-- `2026-11-15T23:26:02-03:00` **orquestrador** — T-135 review → done
-- `2026-11-15T23:26:01-03:00` **orquestrador** — T-134 review → done
-- `2026-11-15T23:26:00-03:00` **orquestrador** — T-133 review → done
-- `2026-11-15T23:25:03-03:00` **ag-bot** — status → done
-- `2026-11-15T23:25:03-03:00` **ag-bot** — T-134 doing → review
-- `2026-11-15T23:22:56-03:00` **ag-bot** — status → active
-- `2026-11-15T23:22:55-03:00` **ag-bot** — T-134 review → doing
-- `2026-11-15T23:21:53-03:00` **ag-bot** — status → done
-- `2026-11-15T23:21:52-03:00` **ag-bot** — T-134 doing → review
-- `2026-11-15T23:21:52-03:00` **ag-bot** — T-134 ✓ testes
-- `2026-11-15T23:18:32-03:00` **ag-bot** — T-134 ✓ diario + estado.json vetoQueda
-- `2026-11-15T23:18:32-03:00` **ag-bot** — T-134 ✓ veto de entrada e saida antecipada (so papel)
-- `2026-11-15T23:18:31-03:00` **ag-bot** — T-134 ✓ detector de amplitude (EMA 336h, >=70%, espera 24h)
-- `2026-11-15T23:16:25-03:00` **ag-painel** — status → done
+- `2026-12-12T20:31:46-03:00` **orquestrador** — status → waiting
+- `2026-12-12T20:31:37-03:00` **orquestrador** — T-140 doing → done
+- `2026-12-12T20:31:37-03:00` **orquestrador** — T-139 doing → done
+- `2026-12-12T19:56:33-03:00` **orquestrador** — T-140 todo → doing
+- `2026-12-12T19:54:33-03:00` **orquestrador** — T-136 review → done
+- `2026-12-12T19:52:06-03:00` **ag-ensaio** — status → done
+- `2026-12-12T19:52:03-03:00` **ag-ensaio** — T-136 doing → review
+- `2026-12-12T19:52:03-03:00` **ag-ensaio** — T-136 ✓ relatorio do ensaio
+- `2026-12-12T19:16:10-03:00` **ag-ensaio** — T-136 ✓ paridade bot real x engine
+- `2026-12-12T18:52:52-03:00` **ag-ensaio** — T-136 ✓ invariantes e falhas injetadas
+- `2026-12-12T18:22:52-03:00` **orquestrador** — T-139 todo → doing
+- `2026-12-12T18:22:44-03:00` **orquestrador** — T-138 review → done
+- `2026-12-12T18:22:03-03:00` **ag-estrategista** — status → done
+- `2026-12-12T18:21:57-03:00` **ag-estrategista** — T-138 doing → review
+- `2026-12-12T18:21:57-03:00` **ag-estrategista** — T-138 ✓ relatorio
 
 <!-- DATA:BEGIN (gerado por devpanel/track.py — não edite à mão) -->
 ```yaml
@@ -210,14 +218,12 @@ agents:
 - id: orquestrador
   name: Orquestrador
   role: Planeja, cria/encerra agentes, commita
-  task: T-135
-  step: E9 entregue (v3.18.0-v3.21.1); aguardando o Micael
+  task: T-139
+  step: coordenando E10 (17:16-22:16)
   kind: orchestrator
   status: waiting
-  heartbeat: '2026-11-15T23:26:04-03:00'
+  heartbeat: '2026-12-12T20:31:46-03:00'
   step_log:
-  - at: '2026-11-11T23:32:45-03:00'
-    step: 'aprovador: janela 3d · params atual'
   - at: '2026-11-11T23:33:05-03:00'
     step: 'aprovador: janela 5d · params atual'
   - at: '2026-11-11T23:33:32-03:00'
@@ -256,6 +262,8 @@ agents:
     step: coordenando ag-bot e ag-estrategista
   - at: '2026-11-15T23:26:04-03:00'
     step: E9 entregue (v3.18.0-v3.21.1); aguardando o Micael
+  - at: '2026-12-12T17:18:11-03:00'
+    step: coordenando E10 (17:16-22:16)
 - id: ag-spec
   name: Arquiteto .spec
   role: Reestrutura .spec
@@ -465,42 +473,53 @@ agents:
     step: concluido
 - id: ag-estrategista
   name: Estrategista
-  role: Tese profit_gain + modo queda (UNIT-014)
-  task: T-132
-  step: 'concluido: tese-queda-001 reprovada nas duas reguas (orig valid); relatorio pronto'
+  role: Objetivo 11->13+ em 25 dias
+  task: T-138
+  step: concluído
   kind: worker
   status: done
-  heartbeat: '2026-11-15T22:35:57-03:00'
+  heartbeat: '2026-12-12T18:22:03-03:00'
   step_log:
-  - at: '2026-11-15T22:15:07-03:00'
-    step: lendo engine e relatorios
-  - at: '2026-11-15T22:16:35-03:00'
-    step: 'lendo contexto: engine, teses, sim-001'
-  - at: '2026-11-15T22:20:32-03:00'
-    step: UNIT-014 escrita; estendendo engine (saida antecipada) e escrevendo modo_queda.py
-  - at: '2026-11-15T22:24:31-03:00'
-    step: engine estendido (hash dos trades igual antes/depois); conferindo runner de janelas vs engine.run
-  - at: '2026-11-15T22:25:36-03:00'
-    step: 'harness ok (runner = engine.run, 0 divergencias); base calib orig: +3% em 25%, media -0,87%/jan, ciclos
-      15->7,0-7,8; rodando diagnostico'
-  - at: '2026-11-15T22:27:31-03:00'
-    step: 'rodada 1: 20 variantes do modo queda na calibração (sim)'
-  - at: '2026-11-15T22:28:20-03:00'
-    step: 'rodada 1 (19 variantes, calib orig): melhor D1 amplitude336h>=70% espera 24h, ciclos 18-19,6; Regua C
-      max 21,7%; detectores rapidos pioram'
-  - at: '2026-11-15T22:28:49-03:00'
-    step: 'rodada 2: 10 variantes do modo queda na calibração (sim)'
-  - at: '2026-11-15T22:29:29-03:00'
-    step: lista congelada 22:29 (4 candidatas + 2 controles); rodando validacao nos 3 universos
-  - at: '2026-11-15T22:29:30-03:00'
-    step: 'validação: 6 congeladas × 3 universos'
-  - at: '2026-11-15T22:30:25-03:00'
-    step: 'validacao feita: nenhuma candidata passa regua no orig (melhor R2i ciclos 17,2/14,9/15,1); calculando
-      incerteza, concentracao, estresse'
   - at: '2026-11-15T22:32:13-03:00'
     step: escrevendo relatorio tese-queda-001.md (nenhuma candidata passa no orig; modo queda so corta perda)
   - at: '2026-11-15T22:35:57-03:00'
     step: 'concluido: tese-queda-001 reprovada nas duas reguas (orig valid); relatorio pronto'
+  - at: '2026-12-12T17:18:08-03:00'
+    step: lendo o codigo
+  - at: '2026-12-12T17:20:00-03:00'
+    step: lendo modo_queda/engine
+  - at: '2026-12-12T17:22:00-03:00'
+    step: escrevendo simulation/objetivo_25d.py (runner 25 d com trava de meta)
+  - at: '2026-12-12T17:26:02-03:00'
+    step: diagnóstico + rodada 1 de calibração (orig)
+  - at: '2026-12-12T17:26:14-03:00'
+    step: 'rodada 1: 14 variantes na calibração (orig)'
+  - at: '2026-12-12T17:27:34-03:00'
+    step: 'rodada 2: 15 variantes na calibração (orig)'
+  - at: '2026-12-12T17:28:43-03:00'
+    step: 'rodada 3: 7 variantes na calibração (orig)'
+  - at: '2026-12-12T17:29:26-03:00'
+    step: congeladas 6 candidatas; validação 3 universos
+  - at: '2026-12-12T17:29:35-03:00'
+    step: 'validação: 7 variantes × 3 universos'
+  - at: '2026-12-12T18:11:34-03:00'
+    step: retomado após queda
+  - at: '2026-12-12T18:11:47-03:00'
+    step: 'validação: 7 variantes × 3 universos'
+  - at: '2026-12-12T18:15:26-03:00'
+    step: validação feita; ciclos de 25 d e relatório
+  - at: '2026-12-12T18:15:29-03:00'
+    step: ciclos de 25 d com trava
+  - at: '2026-12-12T18:16:13-03:00'
+    step: validação feita (não bate); rodando ciclos de 25 d e escrevendo relatório
+  - at: '2026-12-12T18:17:27-03:00'
+    step: ciclos de 25 d com trava
+  - at: '2026-12-12T18:18:12-03:00'
+    step: relatório escrito; aguardando ciclos sim2/sim3
+  - at: '2026-12-12T18:18:46-03:00'
+    step: ciclos de 25 d com trava
+  - at: '2026-12-12T18:22:03-03:00'
+    step: concluído
 - id: ag-painel
   name: Dev do painel
   role: Cards do modo papel no painel e doc UNIT-013
@@ -524,6 +543,64 @@ agents:
     step: concluído
   - at: '2026-11-15T23:26:04-03:00'
     step: concluido
+- id: ag-ensaio
+  name: Ensaiador
+  role: Ensaio do bot real em linha do tempo simulada
+  task: T-136
+  step: concluído
+  kind: worker
+  status: done
+  heartbeat: '2026-12-12T19:54:38-03:00'
+  step_log:
+  - at: '2026-12-12T17:18:00-03:00'
+    step: lendo o codigo
+  - at: '2026-12-12T17:20:09-03:00'
+    step: lendo bot e papel
+  - at: '2026-12-12T17:27:58-03:00'
+    step: construindo relogio + cliente de replay
+  - at: '2026-12-12T18:11:25-03:00'
+    step: retomado após queda
+  - at: '2026-12-12T18:21:20-03:00'
+    step: rodando 9 janelas historicas 25d (bot real)
+  - at: '2026-12-12T18:25:15-03:00'
+    step: lote historico rodando; T-139 e iadet na fila
+  - at: '2026-12-12T18:34:57-03:00'
+    step: historicos saindo; engine/paridade calculado
+  - at: '2026-12-12T18:42:53-03:00'
+    step: historicos 25d quase prontos; sinteticos+T-139 na fila
+  - at: '2026-12-12T18:52:55-03:00'
+    step: 9 historicos ok; lote 2 (sinteticos, T-139, paridade, IA det) rodando
+  - at: '2026-12-12T19:01:48-03:00'
+    step: 'lote 2: sinteticos saindo'
+  - at: '2026-12-12T19:08:23-03:00'
+    step: sinteticos ok (0 violacoes); T-139 e paridade rodando
+  - at: '2026-12-12T19:16:14-03:00'
+    step: escrevendo relatorio; ultimos jobs (paridade/IA det) rodando
+  - at: '2026-12-12T19:26:28-03:00'
+    step: T-139 ok; aguardando paridade (semextras) e IA det
+  - at: '2026-12-12T19:36:21-03:00'
+    step: ultimos 2 jobs (IA det); montando relatorio
+  - at: '2026-12-12T19:52:06-03:00'
+    step: concluído
+- id: ag-llm
+  name: Dev da IA
+  role: IA deterministica
+  task: T-137
+  step: concluído
+  kind: worker
+  status: done
+  heartbeat: '2026-12-12T18:15:23-03:00'
+  step_log:
+  - at: '2026-12-12T17:18:03-03:00'
+    step: lendo o codigo
+  - at: '2026-12-12T17:20:05-03:00'
+    step: auditoria
+  - at: '2026-12-12T17:27:38-03:00'
+    step: camada deterministica pronta; escrevendo testes
+  - at: '2026-12-12T18:11:32-03:00'
+    step: retomado após queda
+  - at: '2026-12-12T18:15:23-03:00'
+    step: concluído
 epics:
 - id: E0
   title: Painel de acompanhamento do desenvolvimento
@@ -568,6 +645,11 @@ epics:
 - id: E9
   title: Implementar as decisoes de 15/11 (bot, papel e tese profit_gain + modo queda)
   status: done
+- id: E10
+  title: 'Ensaio adversarial: 11 -> 13+ USDT em ate 25 dias, IA deterministica (5h, ate 22:16)'
+  status: done
+  note: 'Objetivo 11->13 em 25d nao e alcancavel so com config; IA deterministica entregue; ensaio do bot real entregue.
+    Relatorio: simulation/reports/e10-relatorio-final.md'
 tasks:
 - id: T-001
   title: CLI track.py (STATUS/TEMPO com lock)
@@ -2161,6 +2243,91 @@ tasks:
     at: '2026-11-15T23:15:42-03:00'
   note: revisado pelo orquestrador; 201 testes; detector so no papel (None no live); contrato vetoQueda confere
     com o card
+- id: T-136
+  title: Ensaio do bot real sobre linha do tempo simulada (historico + cenarios adversariais)
+  epic: E10
+  agent: ag-ensaio
+  status: done
+  steps:
+  - name: relogio simulado + cliente de replay
+    done: true
+    at: '2026-12-12T17:27:55-03:00'
+  - name: cenarios historicos 25d e sinteticos adversariais
+    done: true
+    at: '2026-12-12T18:21:17-03:00'
+  - name: invariantes e falhas injetadas
+    done: true
+    at: '2026-12-12T18:52:52-03:00'
+  - name: paridade bot real x engine
+    done: true
+    at: '2026-12-12T19:16:10-03:00'
+  - name: relatorio do ensaio
+    done: true
+    at: '2026-12-12T19:52:03-03:00'
+  note: 258 testes ok; 34 rodadas; 0 violacoes reais; 5 achados (poeira LOT_SIZE, sinal efemero, recusa sem cooldown,
+    clock FallDetector, recompra pos-stop)
+  deliverable: simulation/reports/ensaio-001.md
+- id: T-137
+  title: 'IA deterministica: config fixa, schema rigido, decisao por regra, cache, fail-closed'
+  epic: E10
+  agent: ag-llm
+  status: done
+  steps:
+  - name: auditoria do uso da IA
+    done: true
+    at: '2026-12-12T17:23:08-03:00'
+  - name: config deterministica + schema
+    done: true
+    at: '2026-12-12T17:26:59-03:00'
+  - name: entrada canonica + decisao por regra
+    done: true
+    at: '2026-12-12T17:30:55-03:00'
+  - name: cache e fail-closed
+    done: true
+    at: '2026-12-12T18:13:13-03:00'
+  - name: testes com LLM mockado
+    done: true
+    at: '2026-12-12T18:15:19-03:00'
+  note: 'revisado: top_p removido da chamada (redundante, nao testado na API); 254 testes'
+- id: T-138
+  title: Objetivo 11 -> 13/14/15 USDT em ate 25 dias so com parametros + trava de meta
+  epic: E10
+  agent: ag-estrategista
+  status: done
+  steps:
+  - name: linha de base
+    done: true
+    at: '2026-12-12T17:21:57-03:00'
+  - name: diagnostico
+    done: true
+    at: '2026-12-12T17:25:57-03:00'
+  - name: calibracao e lista congelada
+    done: true
+    at: '2026-12-12T17:29:22-03:00'
+  - name: validacao 3 universos
+    done: true
+    at: '2026-12-12T18:15:24-03:00'
+  - name: relatorio
+    done: true
+    at: '2026-12-12T18:21:57-03:00'
+  note: 'revisado: congelada 17:29, validacao 18:14; objetivo nao alcancado (melhor: toca 13 em 8%, esperado 10,95)'
+- id: T-139
+  title: 'Verificacao cruzada: config congelada rodando no bot real pelo ensaio'
+  epic: E10
+  agent: orquestrador
+  status: done
+  steps: []
+  note: '9 janelas no bot: A e B tocam 13 em 2/9 (h02,h04), igual engine; media bot 11,39; pos-maio 0/3; concordancia
+    A 9/9, B 7/9'
+  deliverable: simulation/reports/ensaio-001.md
+- id: T-140
+  title: Relatorio final do E10
+  epic: E10
+  agent: orquestrador
+  status: done
+  steps: []
+  note: relatorio final entregue; commits v3.22.0-v3.24.1
+  deliverable: simulation/reports/e10-relatorio-final.md
 decisions:
 - id: D-001
   question: O painel de referência (trycloudflare) devolve 403 para acesso automatizado; o layout foi desenhado
@@ -2565,136 +2732,6 @@ decisions:
   blocking: false
   opened_at: '2026-11-15T23:06:03-03:00'
 events:
-- at: '2026-11-12T00:48:41-03:00'
-  who: ag-sim
-  msg: T-082 ✓ combinar hipóteses confirmadas (núcleo S168 + 1/dia, stop 15, sem Bollinger, queda 24h, TP6)
-- at: '2026-11-12T00:48:43-03:00'
-  who: ag-sim
-  msg: 'Rodada 12 (T-082) iniciada: 10 combinações das hipóteses confirmadas (S168 × 1 trade/dia, stop 15%, sem
-    Bollinger, queda 24h, TP 6%)'
-- at: '2026-11-12T00:49:07-03:00'
-  who: ag-sim
-  msg: T-082 ✓ rodar 10 combinações
-- at: '2026-11-12T00:49:54-03:00'
-  who: ag-sim
-  msg: T-082 ✓ latência (check=close) e slippage 0,2% do top-5
-- at: '2026-11-12T00:50:56-03:00'
-  who: orquestrador
-  msg: 'T-085 ✓ 40 rodadas de 10 d: cand-R9-H27_S_hold168'
-- at: '2026-11-12T00:51:19-03:00'
-  who: orquestrador
-  msg: T-085 ✓ comparar com o calibrador
-- at: '2026-11-12T00:51:19-03:00'
-  who: orquestrador
-  msg: T-085 doing → done
-- at: '2026-11-12T00:51:20-03:00'
-  who: orquestrador
-  msg: 'prova real no aprovador: melhores candidatas 22% (9/40) vs atual 10%; calibrador superestimou (~30% val.)
-    — muito abaixo da régua de 70%'
-- at: '2026-11-12T00:51:21-03:00'
-  who: orquestrador
-  msg: status → waiting
-- at: '2026-11-12T00:52:14-03:00'
-  who: ag-sim
-  msg: T-096 todo → doing
-- at: '2026-11-12T00:52:18-03:00'
-  who: ag-sim
-  msg: T-096 ✓ implementar run fresco por janela (igual ao aprovador)
-- at: '2026-11-12T00:52:19-03:00'
-  who: ag-sim
-  msg: 'Prova do orquestrador no aprovador: S168 = 22% (9/40) vs ~30% no fatiado → aproximação infla ~8 p.p. Implementado
-    modo ''fresco'' (engine.run novo por janela, 11 US$, veto 5,10) para o top-12 sem duplicatas; ranking final
-    pela calibração fresca'
-- at: '2026-11-12T00:56:51-03:00'
-  who: ag-sim
-  msg: T-096 ✓ rodar top-12 sem duplicatas
-- at: '2026-11-12T00:57:33-03:00'
-  who: ag-sim
-  msg: T-096 ✓ comparar fatiado × fresco
-- at: '2026-11-12T00:57:34-03:00'
-  who: ag-sim
-  msg: T-096 ✓ registrar no relatório
-- at: '2026-11-12T00:57:35-03:00'
-  who: ag-sim
-  msg: T-096 doing → done
-- at: '2026-11-12T00:57:36-03:00'
-  who: ag-sim
-  msg: 'Prova fresca (run novo por janela, 11 US$) do top-12: calibração 29–35% (fatiado 33–38%), validação 27–35%;
-    melhor pela calibração fresca H32 (alvo AVWAP) 35,3%/27,0%, empatada com S168/K1/K2 (~33–34%). Nenhuma perto
-    de 70%'
-- at: '2026-11-12T00:57:37-03:00'
-  who: ag-sim
-  msg: 'Encerrando o loop às 01:00 (limite 05:00): teto confirmado por 12 rodadas + busca ampla de 1500 + prova
-    fresca; continuar seria refino fino em volta do mesmo platô. 0 estratégias salvas'
-- at: '2026-11-12T00:57:37-03:00'
-  who: ag-sim
-  msg: status → done
-- at: '2026-11-12T00:59:26-03:00'
-  who: orquestrador
-  msg: T-097 ✓ corrigir aprovador (trade aberto marcado no fim da janela)
-- at: '2026-11-12T00:59:26-03:00'
-  who: orquestrador
-  msg: T-097 todo → doing
-- at: '2026-11-12T00:59:27-03:00'
-  who: orquestrador
-  msg: 'aprovador corrigido: trade aberto no fim da janela marcado a mercado (antes usava o resultado futuro); histórico
-    apagado'
-- at: '2026-11-12T00:59:28-03:00'
-  who: orquestrador
-  msg: status → active
-- at: '2026-11-12T01:00:25-03:00'
-  who: orquestrador
-  msg: 'T-097 ✓ 40 rodadas: atual'
-- at: '2026-11-12T01:00:34-03:00'
-  who: orquestrador
-  msg: 'T-097 ✓ 40 rodadas: cand-K1'
-- at: '2026-11-12T01:00:42-03:00'
-  who: orquestrador
-  msg: 'T-097 ✓ 40 rodadas: cand-H32'
-- at: '2026-11-12T01:08:19-03:00'
-  who: orquestrador
-  msg: T-097 ✓ comparar e relatar
-- at: '2026-11-12T01:08:19-03:00'
-  who: orquestrador
-  msg: T-097 doing → done
-- at: '2026-11-12T01:08:20-03:00'
-  who: ag-sim
-  msg: T-075 review → done
-- at: '2026-11-12T01:08:21-03:00'
-  who: orquestrador
-  msg: T-076 review → done
-- at: '2026-11-12T01:08:24-03:00'
-  who: orquestrador
-  msg: 'decisão aberta D-017: Com só os parafusos da estratégia atual o teto é ~20% (prova real) / ~35% (calibrador)
-    das janelas de 10 d com ≥ 4% — régua de 70% inatingível assim. Próximo passo?'
-- at: '2026-11-12T01:08:25-03:00'
-  who: orquestrador
-  msg: 'fim da busca noturna: 0 estratégias ≥ 70%; prova real corrigida atual 10%, K1 18%, H32 20%; decisão D-017
-    aberta para o Micael'
-- at: '2026-11-12T01:08:26-03:00'
-  who: orquestrador
-  msg: status → waiting
-- at: '2026-11-12T06:50:10-03:00'
-  who: orquestrador
-  msg: T-072 doing → done
-- at: '2026-11-12T06:50:10-03:00'
-  who: orquestrador
-  msg: T-080 doing → done
-- at: '2026-11-12T06:50:11-03:00'
-  who: orquestrador
-  msg: T-081 doing → done
-- at: '2026-11-12T06:50:12-03:00'
-  who: orquestrador
-  msg: T-082 doing → done
-- at: '2026-11-12T06:50:12-03:00'
-  who: orquestrador
-  msg: T-083 todo → cancelled
-- at: '2026-11-13T00:31:41-03:00'
-  who: orquestrador
-  msg: T-098 todo → doing
-- at: '2026-11-13T00:31:41-03:00'
-  who: orquestrador
-  msg: T-099 todo → doing
 - at: '2026-11-13T00:31:47-03:00'
   who: orquestrador
   msg: status → active
@@ -3547,14 +3584,135 @@ events:
 - at: '2026-11-15T23:26:04-03:00'
   who: orquestrador
   msg: status → waiting
-updated_at: '2026-11-15T23:26:06-03:00'
+- at: '2026-12-12T17:18:00-03:00'
+  who: ag-ensaio
+  msg: status → active
+- at: '2026-12-12T17:18:00-03:00'
+  who: ag-ensaio
+  msg: agente criado (Ensaiador)
+- at: '2026-12-12T17:18:03-03:00'
+  who: ag-llm
+  msg: status → active
+- at: '2026-12-12T17:18:03-03:00'
+  who: ag-llm
+  msg: agente criado (Dev da IA)
+- at: '2026-12-12T17:18:08-03:00'
+  who: ag-estrategista
+  msg: status → active
+- at: '2026-12-12T17:18:11-03:00'
+  who: orquestrador
+  msg: status → active
+- at: '2026-12-12T17:19:49-03:00'
+  who: ag-estrategista
+  msg: T-138 todo → doing
+- at: '2026-12-12T17:19:53-03:00'
+  who: ag-llm
+  msg: T-137 todo → doing
+- at: '2026-12-12T17:19:56-03:00'
+  who: ag-ensaio
+  msg: T-136 todo → doing
+- at: '2026-12-12T17:20:16-03:00'
+  who: orquestrador
+  msg: 'Teto 25d (825 janelas, 11 moedas, com taxas): tocar +18% = melhor moeda 74% / mediana 24%; +27% = 56%/13%;
+    +36% = 44%/9%. Cesta termina acima de +18% em 12%.'
+- at: '2026-12-12T17:21:57-03:00'
+  who: ag-estrategista
+  msg: T-138 ✓ linha de base
+- at: '2026-12-12T17:23:08-03:00'
+  who: ag-llm
+  msg: T-137 ✓ auditoria do uso da IA
+- at: '2026-12-12T17:25:57-03:00'
+  who: ag-estrategista
+  msg: T-138 ✓ diagnostico
+- at: '2026-12-12T17:26:59-03:00'
+  who: ag-llm
+  msg: T-137 ✓ config deterministica + schema
+- at: '2026-12-12T17:27:55-03:00'
+  who: ag-ensaio
+  msg: T-136 ✓ relogio simulado + cliente de replay
+- at: '2026-12-12T17:29:22-03:00'
+  who: ag-estrategista
+  msg: T-138 ✓ calibracao e lista congelada
+- at: '2026-12-12T17:30:55-03:00'
+  who: ag-llm
+  msg: T-137 ✓ entrada canonica + decisao por regra
+- at: '2026-12-12T18:11:30-03:00'
+  who: orquestrador
+  msg: Sessao caiu ~18:00; workers retomados as 18:12; painel reiniciado
+- at: '2026-12-12T18:13:13-03:00'
+  who: ag-llm
+  msg: T-137 ✓ cache e fail-closed
+- at: '2026-12-12T18:15:19-03:00'
+  who: ag-llm
+  msg: T-137 ✓ testes com LLM mockado
+- at: '2026-12-12T18:15:20-03:00'
+  who: ag-llm
+  msg: T-137 doing → review
+- at: '2026-12-12T18:15:23-03:00'
+  who: ag-llm
+  msg: status → done
+- at: '2026-12-12T18:15:24-03:00'
+  who: ag-estrategista
+  msg: T-138 ✓ validacao 3 universos
+- at: '2026-12-12T18:17:10-03:00'
+  who: orquestrador
+  msg: T-137 review → done
+- at: '2026-12-12T18:21:17-03:00'
+  who: ag-ensaio
+  msg: T-136 ✓ cenarios historicos 25d e sinteticos adversariais
+- at: '2026-12-12T18:21:57-03:00'
+  who: ag-estrategista
+  msg: T-138 ✓ relatorio
+- at: '2026-12-12T18:21:57-03:00'
+  who: ag-estrategista
+  msg: T-138 doing → review
+- at: '2026-12-12T18:22:03-03:00'
+  who: ag-estrategista
+  msg: status → done
+- at: '2026-12-12T18:22:44-03:00'
+  who: orquestrador
+  msg: T-138 review → done
+- at: '2026-12-12T18:22:52-03:00'
+  who: orquestrador
+  msg: T-139 todo → doing
+- at: '2026-12-12T18:52:52-03:00'
+  who: ag-ensaio
+  msg: T-136 ✓ invariantes e falhas injetadas
+- at: '2026-12-12T19:16:10-03:00'
+  who: ag-ensaio
+  msg: T-136 ✓ paridade bot real x engine
+- at: '2026-12-12T19:52:03-03:00'
+  who: ag-ensaio
+  msg: T-136 ✓ relatorio do ensaio
+- at: '2026-12-12T19:52:03-03:00'
+  who: ag-ensaio
+  msg: T-136 doing → review
+- at: '2026-12-12T19:52:06-03:00'
+  who: ag-ensaio
+  msg: status → done
+- at: '2026-12-12T19:54:33-03:00'
+  who: orquestrador
+  msg: T-136 review → done
+- at: '2026-12-12T19:56:33-03:00'
+  who: orquestrador
+  msg: T-140 todo → doing
+- at: '2026-12-12T20:31:37-03:00'
+  who: orquestrador
+  msg: T-139 doing → done
+- at: '2026-12-12T20:31:37-03:00'
+  who: orquestrador
+  msg: T-140 doing → done
+- at: '2026-12-12T20:31:46-03:00'
+  who: orquestrador
+  msg: status → waiting
+updated_at: '2026-12-12T20:31:48-03:00'
 proxima:
-  texto: 'E9 entregue: tese modo queda reprovada (relatorio em simulation/reports/tese-queda-001.md); bot com D-401/D-403/D-406;
-    papel com 15 USDT, limit -0,6% (fill atravessando 0,05%) e veto de queda D1. Proximo: subir o modo papel para
-    coletar dados novos'
+  texto: 'Micael decide: (1) rodar papel com trail 8/2.5+D1 e BNB p/ taxa; (2) abrir epico de nucleo: D1 no real,
+    Porteiro na vela fechada, espera pos-stop, cooldown pos-recusa, trava de meta/perda; (3) 1a chamada real do
+    Gemini deterministico: conferir ''Erro na IA:'' no log'
   quando: ao acordar
   duracao: ~15 min
-  atualizado_em: '2026-11-15T23:26:06-03:00'
+  atualizado_em: '2026-12-12T20:31:48-03:00'
 links:
 - titulo: Web app do bot
   url: http://127.0.0.1:5000/

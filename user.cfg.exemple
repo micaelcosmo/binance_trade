@@ -195,7 +195,7 @@ ai_cooldown_minutes=45
 # ==============================================================================
 # Por padrao o Gemini so preenche um checklist fechado por moeda (SIM/NAO/
 # INCONCLUSIVO) e o CODIGO decide a compra/swap por regra fixa. A chamada usa
-# temperature=0, top_k=1, top_p=0, 1 candidato, seed fixo, thinking desligado
+# temperature=0, top_k=1, 1 candidato, seed fixo, thinking desligado
 # e schema com as moedas do lote. Resposta fora do schema = nao compra.
 # Detalhes: simulation/reports/ia-deterministica-001.md
 # Para alterar, descomente [ai_gate] e apenas as chaves desejadas.

@@ -1,6 +1,6 @@
 # TEMPO — estimado × gasto
 
-> Atualizado em **2026-11-15T23:26:06-03:00** · estimado total **3162 min** · gasto total **8832 min**. Tempos em minutos (relógio de parede).
+> Atualizado em **2026-12-12T20:31:48-03:00** · estimado total **3702 min** · gasto total **9271 min**. Tempos em minutos (relógio de parede).
 
 ## Por task
 
@@ -105,12 +105,17 @@
 | T-133 | D-019: fill da limit no papel exige atravessar 0,05% | 20.0 | 18.7 | -1 | 2026-11-15T23:07:20-03:00 | 2026-11-15T23:26:00-03:00 |
 | T-134 | D-021: veto de queda D1 + saida antecipada so no papel | 90.0 | 16.8 | -73 | 2026-11-15T23:09:15-03:00 | 2026-11-15T23:26:01-03:00 |
 | T-135 | D-020: painel do papel mostra entrada limit e veto de queda; UNIT-013 atualizada | 45.0 | 18.7 | -26 | 2026-11-15T23:07:18-03:00 | 2026-11-15T23:26:02-03:00 |
+| T-136 | Ensaio do bot real sobre linha do tempo simulada (historico + cenarios adversariais) | 150.0 | 154.6 | +5 | 2026-12-12T17:19:56-03:00 | 2026-12-12T19:54:33-03:00 |
+| T-137 | IA deterministica: config fixa, schema rigido, decisao por regra, cache, fail-closed | 150.0 | 57.3 | -93 | 2026-12-12T17:19:53-03:00 | 2026-12-12T18:17:10-03:00 |
+| T-138 | Objetivo 11 -> 13/14/15 USDT em ate 25 dias so com parametros + trava de meta | 150.0 | 62.9 | -87 | 2026-12-12T17:19:49-03:00 | 2026-12-12T18:22:44-03:00 |
+| T-139 | Verificacao cruzada: config congelada rodando no bot real pelo ensaio | 60.0 | 128.8 | +69 | 2026-12-12T18:22:52-03:00 | 2026-12-12T20:31:37-03:00 |
+| T-140 | Relatorio final do E10 | 30.0 | 35.1 | +5 | 2026-12-12T19:56:33-03:00 | 2026-12-12T20:31:37-03:00 |
 
 ## Por agente
 
 | agente | criado | encerrado | vivo (min) |
 |---|---|---|---|
-| orquestrador | 2026-11-10T23:49:29-03:00 | — | 7176.6 |
+| orquestrador | 2026-11-10T23:49:29-03:00 | — | 45882.3 |
 | ag-spec | 2026-11-10T23:51:53-03:00 | 2026-11-11T00:18:26-03:00 | 26.6 |
 | ag-sim | 2026-11-10T23:52:06-03:00 | 2026-11-15T06:18:02-03:00 | 6145.9 |
 | ag-ui | 2026-11-10T23:52:07-03:00 | 2026-11-11T00:36:13-03:00 | 44.1 |
@@ -118,8 +123,10 @@
 | ag-paper | 2026-11-11T23:01:45-03:00 | 2026-11-11T23:21:05-03:00 | 19.3 |
 | ag-nomes | 2026-11-11T23:31:59-03:00 | 2026-11-11T23:46:19-03:00 | 14.3 |
 | ag-bot | 2026-11-15T22:15:06-03:00 | 2026-11-15T23:26:03-03:00 | 71.0 |
-| ag-estrategista | 2026-11-15T22:15:07-03:00 | 2026-11-15T22:35:57-03:00 | 20.8 |
+| ag-estrategista | 2026-11-15T22:15:07-03:00 | 2026-12-12T18:22:03-03:00 | 38646.9 |
 | ag-painel | 2026-11-15T23:06:07-03:00 | 2026-11-15T23:26:04-03:00 | 19.9 |
+| ag-ensaio | 2026-12-12T17:18:00-03:00 | 2026-12-12T19:54:38-03:00 | 156.6 |
+| ag-llm | 2026-12-12T17:18:03-03:00 | 2026-12-12T18:15:23-03:00 | 57.3 |
 
 <!-- DATA:BEGIN (gerado por devpanel/track.py — não edite à mão) -->
 ```yaml
@@ -615,10 +622,35 @@ tasks:
     spent_min: 18.7
     started_at: '2026-11-15T23:07:18-03:00'
     finished_at: '2026-11-15T23:26:02-03:00'
+  T-136:
+    estimate_min: 150.0
+    spent_min: 154.6
+    started_at: '2026-12-12T17:19:56-03:00'
+    finished_at: '2026-12-12T19:54:33-03:00'
+  T-137:
+    estimate_min: 150.0
+    spent_min: 57.3
+    started_at: '2026-12-12T17:19:53-03:00'
+    finished_at: '2026-12-12T18:17:10-03:00'
+  T-138:
+    estimate_min: 150.0
+    spent_min: 62.9
+    started_at: '2026-12-12T17:19:49-03:00'
+    finished_at: '2026-12-12T18:22:44-03:00'
+  T-139:
+    estimate_min: 60.0
+    spent_min: 128.8
+    started_at: '2026-12-12T18:22:52-03:00'
+    finished_at: '2026-12-12T20:31:37-03:00'
+  T-140:
+    estimate_min: 30.0
+    spent_min: 35.1
+    started_at: '2026-12-12T19:56:33-03:00'
+    finished_at: '2026-12-12T20:31:37-03:00'
 agents:
   orquestrador:
     spawned_at: '2026-11-10T23:49:29-03:00'
-    alive_min: 7176.6
+    alive_min: 45882.3
   ag-spec:
     spawned_at: '2026-11-10T23:51:53-03:00'
     alive_min: 26.6
@@ -649,14 +681,22 @@ agents:
     ended_at: '2026-11-15T23:26:03-03:00'
   ag-estrategista:
     spawned_at: '2026-11-15T22:15:07-03:00'
-    alive_min: 20.8
-    ended_at: '2026-11-15T22:35:57-03:00'
+    alive_min: 38646.9
+    ended_at: '2026-12-12T18:22:03-03:00'
   ag-painel:
     spawned_at: '2026-11-15T23:06:07-03:00'
     alive_min: 19.9
     ended_at: '2026-11-15T23:26:04-03:00'
+  ag-ensaio:
+    spawned_at: '2026-12-12T17:18:00-03:00'
+    alive_min: 156.6
+    ended_at: '2026-12-12T19:54:38-03:00'
+  ag-llm:
+    spawned_at: '2026-12-12T17:18:03-03:00'
+    alive_min: 57.3
+    ended_at: '2026-12-12T18:15:23-03:00'
 totals:
-  estimate_min: 3162.0
-  spent_min: 8832.4
+  estimate_min: 3702.0
+  spent_min: 9271.1
 ```
 <!-- DATA:END -->
