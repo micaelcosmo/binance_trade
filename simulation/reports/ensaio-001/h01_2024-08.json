@@ -1,0 +1,87 @@
+{
+ "cenario": "h01_2024-08",
+ "descricao": "histórico 25 d desde 2024-08-01",
+ "tipo": "historico",
+ "extras": true,
+ "inicio": "2024-08-01",
+ "dias": 25.0,
+ "saldo_inicial": 11.0,
+ "saldo_final": 11.1248,
+ "retorno_pct": 1.13,
+ "tocou": {
+  "13.0": null,
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 1.91,
+ "trades": 1,
+ "trades_lista": [
+  {
+   "moeda": "BNB",
+   "entrada": 1724228411.0,
+   "preco_entrada": 554.59,
+   "stop_pct": 4.0,
+   "saida": 1724265910.0,
+   "preco_saida_obs": 561.9,
+   "preco_saida_fill": 561.61905,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 1.318090841883183,
+   "pl_fill_pct": 1.2674317964622484
+  }
+ ],
+ "taxas_usdt": 0.0206,
+ "pct_tempo_usdt": 98.3,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 5148,
+ "amostra_erros": [
+  [
+   "2024-08-01 00:00",
+   "Erro na extração de métricas de POLUSDT: Invalid symbol POLUSDT"
+  ],
+  [
+   "2024-08-01 00:00",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-08-01 00:16",
+   "Erro na extração de métricas de POLUSDT: Invalid symbol POLUSDT"
+  ],
+  [
+   "2024-08-01 00:16",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-08-01 00:32",
+   "Erro na extração de métricas de POLUSDT: Invalid symbol POLUSDT"
+  ],
+  [
+   "2024-08-01 00:32",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-08-01 00:48",
+   "Erro na extração de métricas de POLUSDT: Invalid symbol POLUSDT"
+  ],
+  [
+   "2024-08-01 00:48",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ]
+ ],
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 0,
+ "ordens_recusadas_injetadas": 0,
+ "scouts": 11457,
+ "scouts_alarme": 1857,
+ "moedas_mineradas": 7465,
+ "chamadas_ia_entrada": 2,
+ "limit_colocadas": 2,
+ "limit_preenchidas": 1,
+ "vetos_queda": 195,
+ "saidas_queda": 0,
+ "ia": "stub",
+ "chamadas_modelo": null,
+ "compras": 1,
+ "segundos": 562.8
+}

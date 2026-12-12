@@ -1,0 +1,73 @@
+{
+ "cenario": "h08_2026-08",
+ "descricao": "histórico 25 d desde 2026-08-01",
+ "tipo": "historico",
+ "extras": true,
+ "inicio": "2026-08-01",
+ "dias": 25.0,
+ "saldo_inicial": 11.0,
+ "saldo_final": 10.6808,
+ "retorno_pct": -2.9,
+ "tocou": {
+  "13.0": null,
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 7.75,
+ "trades": 2,
+ "trades_lista": [
+  {
+   "moeda": "ADA",
+   "entrada": 1787454311.0,
+   "preco_entrada": 0.2222,
+   "stop_pct": 7.0,
+   "saida": 1787491691.0,
+   "preco_saida_obs": 0.22754,
+   "preco_saida_fill": 0.22742623006134968,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 2.403240324032396,
+   "pl_fill_pct": 2.3520387314805102
+  },
+  {
+   "moeda": "XRP",
+   "entrada": 1787536211.0,
+   "preco_entrada": 1.4688,
+   "stop_pct": 7.0,
+   "saida": 1787539451.0,
+   "preco_saida_obs": 1.48866,
+   "preco_saida_fill": 1.4879156702702703,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 1.3521241830065351,
+   "pl_fill_pct": 1.3014481393157862
+  },
+  {
+   "moeda": "TRUMP",
+   "entrada": 1787664011.0,
+   "preco_entrada": 2.31,
+   "stop_pct": 7.0,
+   "motivo": "ABERTA_NO_FIM"
+  }
+ ],
+ "taxas_usdt": 0.0551,
+ "pct_tempo_usdt": 96.3,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 0,
+ "amostra_erros": [],
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 0,
+ "ordens_recusadas_injetadas": 0,
+ "scouts": 11328,
+ "scouts_alarme": 1728,
+ "moedas_mineradas": 2398,
+ "chamadas_ia_entrada": 6,
+ "limit_colocadas": 6,
+ "limit_preenchidas": 3,
+ "vetos_queda": 0,
+ "saidas_queda": 0,
+ "ia": "stub",
+ "chamadas_modelo": null,
+ "compras": 3,
+ "segundos": 591.6
+}

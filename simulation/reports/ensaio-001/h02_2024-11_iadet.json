@@ -1,0 +1,187 @@
+{
+ "cenario": "h02_2024-11_iadet",
+ "descricao": "histórico 25 d desde 2024-11-05, IA determinística",
+ "tipo": "historico",
+ "extras": true,
+ "inicio": "2024-11-05",
+ "dias": 25.0,
+ "saldo_inicial": 11.0,
+ "saldo_final": 11.2537,
+ "retorno_pct": 2.31,
+ "tocou": {
+  "13.0": null,
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 10.7,
+ "trades": 8,
+ "trades_lista": [
+  {
+   "moeda": "SOL",
+   "entrada": 1731423911.0,
+   "preco_entrada": 212.05,
+   "stop_pct": 7.0,
+   "saida": 1731440591.0,
+   "preco_saida_obs": 214.516,
+   "preco_saida_fill": 214.408742,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 1.1629332704550717,
+   "pl_fill_pct": 1.1123518038198332
+  },
+  {
+   "moeda": "AVAX",
+   "entrada": 1731595510.0,
+   "preco_entrada": 32.42,
+   "stop_pct": 7.0,
+   "saida": 1731702671.0,
+   "preco_saida_obs": 32.804,
+   "preco_saida_fill": 32.787598,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 1.1844540407156088,
+   "pl_fill_pct": 1.1338618136952583
+  },
+  {
+   "moeda": "LINK",
+   "entrada": 1731875410.0,
+   "preco_entrada": 13.819999999999999,
+   "stop_pct": 6.69,
+   "saida": 1731890831.0,
+   "preco_saida_obs": 14.02,
+   "preco_saida_fill": 14.01299,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 1.447178002894364,
+   "pl_fill_pct": 1.3964544138929114
+  },
+  {
+   "moeda": "XRP",
+   "entrada": 1732430111.0,
+   "preco_entrada": 1.4442,
+   "stop_pct": 7.0,
+   "saida": 1732432451.0,
+   "preco_saida_obs": 1.4721,
+   "preco_saida_fill": 1.47136395,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 1.9318653926049048,
+   "pl_fill_pct": 1.8808994599086137
+  },
+  {
+   "moeda": "ADA",
+   "entrada": 1732445110.0,
+   "preco_entrada": 1.0438,
+   "stop_pct": 7.0,
+   "saida": 1732451591.0,
+   "preco_saida_obs": 0.96588,
+   "preco_saida_fill": 0.9653970599999999,
+   "motivo": "STOP_LOSS_DINAMICO",
+   "pl_bot_pct": -7.465031615251973,
+   "pl_fill_pct": -7.511299099444346
+  },
+  {
+   "moeda": "AVAX",
+   "entrada": 1732457710.0,
+   "preco_entrada": 39.87,
+   "stop_pct": 7.0,
+   "saida": 1732480511.0,
+   "preco_saida_obs": 40.37,
+   "preco_saida_fill": 40.34981500000001,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 1.2540757461750691,
+   "pl_fill_pct": 1.2034487083020018
+  },
+  {
+   "moeda": "BTC",
+   "entrada": 1732562411.0,
+   "preco_entrada": 94634.23,
+   "stop_pct": 6.0,
+   "saida": 1732725971.0,
+   "preco_saida_obs": 95968.18000000001,
+   "preco_saida_fill": 95920.19588888888,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 1.4095850941039112,
+   "pl_fill_pct": 1.358880279248731
+  },
+  {
+   "moeda": "AVAX",
+   "entrada": 1732791011.0,
+   "preco_entrada": 42.28,
+   "stop_pct": 7.0,
+   "saida": 1732835051.0,
+   "preco_saida_obs": 42.96,
+   "preco_saida_fill": 42.93852,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 1.6083254493850514,
+   "pl_fill_pct": 1.5575212866603572
+  }
+ ],
+ "taxas_usdt": 0.1603,
+ "pct_tempo_usdt": 71.6,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 3568,
+ "amostra_erros": [
+  [
+   "2024-11-05 00:00",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 00:16",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 00:32",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 00:48",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 01:04",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 01:20",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 01:36",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 01:52",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ]
+ ],
+ "erros_por_tipo": {
+  "Erro na extração de métricas de TRUMPUSDT# Invalid symbol TRUMPUSDT": 3568
+ },
+ "carteira_final": {
+  "USDT": 9.2121475674681,
+  "SOL": 0.0009489999999999915,
+  "AVAX": 0.009220000000000034,
+  "LINK": 0.009240000000000026,
+  "XRP": 0.09269999999999978,
+  "ADA": 0.08990000000000009,
+  "BTC": 9.899999999999997e-06
+ },
+ "ordens_abertas_fim": [],
+ "bot_em_operacao_fim": false,
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 0,
+ "ordens_recusadas_injetadas": 0,
+ "scouts": 11021,
+ "scouts_alarme": 1421,
+ "moedas_mineradas": 6273,
+ "chamadas_ia_entrada": 45,
+ "limit_colocadas": 14,
+ "limit_preenchidas": 8,
+ "vetos_queda": 0,
+ "saidas_queda": 0,
+ "ia": "deterministica",
+ "chamadas_modelo": 46,
+ "compras": 8,
+ "trava_meta": null,
+ "trava_acionada": null,
+ "segundos": 506.5
+}

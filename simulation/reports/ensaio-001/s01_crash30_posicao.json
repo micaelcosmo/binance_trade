@@ -1,0 +1,63 @@
+{
+ "cenario": "s01_crash30_posicao",
+ "descricao": "crash −30% em 2 d logo depois da 1ª entrada (todas as moedas)",
+ "tipo": "sintetico",
+ "extras": true,
+ "inicio": "2025-04-20",
+ "dias": 10,
+ "saldo_inicial": 11.0,
+ "saldo_final": 10.8439,
+ "retorno_pct": -1.42,
+ "tocou": {
+  "13.0": null,
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 1.88,
+ "trades": 1,
+ "trades_lista": [
+  {
+   "moeda": "XRP",
+   "entrada": 1745148911.0,
+   "preco_entrada": 2.0404000000000004,
+   "stop_pct": 4.0,
+   "saida": 1745157610.0,
+   "preco_saida_obs": 2.0241296875,
+   "preco_saida_fill": 2.023117623076923,
+   "motivo": "SAIDA_QUEDA",
+   "pl_bot_pct": -0.7974079837287075,
+   "pl_fill_pct": -0.8470092591196576
+  }
+ ],
+ "taxas_usdt": 0.0213,
+ "pct_tempo_usdt": 99.0,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 0,
+ "amostra_erros": [],
+ "erros_por_tipo": {},
+ "carteira_final": {
+  "USDT": 10.69557142617469,
+  "XRP": 0.09469999999999956
+ },
+ "ordens_abertas_fim": [],
+ "bot_em_operacao_fim": false,
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 0,
+ "ordens_recusadas_injetadas": 0,
+ "scouts": 4554,
+ "scouts_alarme": 714,
+ "moedas_mineradas": 1004,
+ "chamadas_ia_entrada": 1,
+ "limit_colocadas": 1,
+ "limit_preenchidas": 1,
+ "vetos_queda": 9,
+ "saidas_queda": 1,
+ "ia": "stub",
+ "chamadas_modelo": null,
+ "compras": 1,
+ "trava_meta": null,
+ "trava_acionada": null,
+ "segundos": 228.2
+}

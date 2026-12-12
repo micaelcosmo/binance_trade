@@ -1,0 +1,63 @@
+{
+ "cenario": "t139B_h05_2025-10",
+ "descricao": "T-139 config B (trail 20/6 D1), trava de meta 13 USDT externa",
+ "tipo": "t139",
+ "extras": true,
+ "inicio": "2025-10-01",
+ "dias": 25.0,
+ "saldo_inicial": 11.0,
+ "saldo_final": 10.4643,
+ "retorno_pct": -4.87,
+ "tocou": {
+  "13.0": null,
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 11.82,
+ "trades": 1,
+ "trades_lista": [
+  {
+   "moeda": "AVAX",
+   "entrada": 1759411213.0,
+   "preco_entrada": 29.494739671410724,
+   "stop_pct": 4.81,
+   "saida": 1759863610.0,
+   "preco_saida_obs": 28.32,
+   "preco_saida_fill": 28.305840000000003,
+   "motivo": "SAIDA_QUEDA",
+   "pl_bot_pct": -3.9828785895316763,
+   "pl_fill_pct": -4.030887150236895
+  }
+ ],
+ "taxas_usdt": 0.0211,
+ "pct_tempo_usdt": 79.1,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 0,
+ "amostra_erros": [],
+ "erros_por_tipo": {},
+ "carteira_final": {
+  "USDT": 10.2899122976,
+  "AVAX": 0.008849157510796901
+ },
+ "ordens_abertas_fim": [],
+ "bot_em_operacao_fim": false,
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 0,
+ "ordens_recusadas_injetadas": 0,
+ "scouts": 11130,
+ "scouts_alarme": 1530,
+ "moedas_mineradas": 3780,
+ "chamadas_ia_entrada": 1,
+ "limit_colocadas": 0,
+ "limit_preenchidas": 0,
+ "vetos_queda": 230,
+ "saidas_queda": 1,
+ "ia": "stub",
+ "chamadas_modelo": null,
+ "compras": 1,
+ "trava_meta": 13.0,
+ "trava_acionada": null,
+ "segundos": 725.7
+}

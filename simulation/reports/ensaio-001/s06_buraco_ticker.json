@@ -1,0 +1,121 @@
+{
+ "cenario": "s06_buraco_ticker",
+ "descricao": "buraco de 2 h nas velas após a 1ª entrada + 5% das chamadas públicas lançando ConnectionError",
+ "tipo": "sintetico",
+ "extras": true,
+ "inicio": "2025-04-20",
+ "dias": 8,
+ "saldo_inicial": 11.0,
+ "saldo_final": 11.3711,
+ "retorno_pct": 3.37,
+ "tocou": {
+  "13.0": null,
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 3.12,
+ "trades": 2,
+ "trades_lista": [
+  {
+   "moeda": "XRP",
+   "entrada": 1745148911.0,
+   "preco_entrada": 2.0404000000000004,
+   "stop_pct": 4.0,
+   "saida": 1745179271.0,
+   "preco_saida_obs": 2.0800400000000003,
+   "preco_saida_fill": 2.0789999807692308,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 1.9427563222897417,
+   "pl_fill_pct": 1.8917849818285815
+  },
+  {
+   "moeda": "XRP",
+   "entrada": 1745474711.0,
+   "preco_entrada": 2.1748000000000003,
+   "stop_pct": 4.86,
+   "saida": 1745502071.0,
+   "preco_saida_obs": 2.21476,
+   "preco_saida_fill": 2.21365262,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 1.8374103365826635,
+   "pl_fill_pct": 1.7864916314143775
+  }
+ ],
+ "taxas_usdt": 0.0436,
+ "pct_tempo_usdt": 91.6,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 185,
+ "amostra_erros": [
+  [
+   "2025-04-20 03:44",
+   "Erro na extração de métricas de XRPUSDT: [ensaio] falha injetada em get_klines (Read timed out)"
+  ],
+  [
+   "2025-04-20 07:28",
+   "Erro na extração de métricas de DOGEUSDT: [ensaio] falha injetada em get_klines (Read timed out)"
+  ],
+  [
+   "2025-04-20 07:44",
+   "Erro na extração de métricas de DOGEUSDT: [ensaio] falha injetada em get_klines (Read timed out)"
+  ],
+  [
+   "2025-04-20 07:44",
+   "Erro na extração de métricas de TRUMPUSDT: [ensaio] falha injetada em get_klines (Read timed out)"
+  ],
+  [
+   "2025-04-20 09:36",
+   "Erro na extração de métricas de DOGEUSDT: [ensaio] falha injetada em get_klines (Read timed out)"
+  ],
+  [
+   "2025-04-20 10:40",
+   "Erro na extração de métricas de ADAUSDT: [ensaio] falha injetada em get_klines (Read timed out)"
+  ],
+  [
+   "2025-04-20 11:00",
+   "Erro na extração de métricas de AVAXUSDT: [ensaio] falha injetada em get_klines (Read timed out)"
+  ],
+  [
+   "2025-04-20 11:00",
+   "Erro na extração de métricas de POLUSDT: [ensaio] falha injetada em get_klines (Read timed out)"
+  ]
+ ],
+ "erros_por_tipo": {
+  "Erro na extração de métricas de ADAUSDT# [ensaio] falha injetada em ge": 25,
+  "Erro na extração de métricas de XRPUSDT# [ensaio] falha injetada em ge": 22,
+  "Erro na extração de métricas de SOLUSDT# [ensaio] falha injetada em ge": 19,
+  "Erro na extração de métricas de ETHUSDT# [ensaio] falha injetada em ge": 17,
+  "Erro na extração de métricas de DOGEUSDT# [ensaio] falha injetada em g": 15,
+  "Erro na extração de métricas de POLUSDT# [ensaio] falha injetada em ge": 13,
+  "Erro na extração de métricas de BTCUSDT# [ensaio] falha injetada em ge": 13,
+  "Erro na extração de métricas de BNBUSDT# [ensaio] falha injetada em ge": 12,
+  "Exceção capturada no monitoramento dinâmico# [ensaio] falha injetada e": 12,
+  "Erro na extração de métricas de AVAXUSDT# [ensaio] falha injetada em g": 11,
+  "Erro na extração de métricas de TRUMPUSDT# [ensaio] falha injetada em ": 10,
+  "Exceção no pré#check de saída (segue para a varredura)# [ensaio] falha": 8
+ },
+ "carteira_final": {
+  "USDT": 11.169063933004008,
+  "XRP": 0.08969999999999967
+ },
+ "ordens_abertas_fim": [],
+ "bot_em_operacao_fim": false,
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 545,
+ "ordens_recusadas_injetadas": 0,
+ "scouts": 3602,
+ "scouts_alarme": 530,
+ "moedas_mineradas": 1153,
+ "chamadas_ia_entrada": 3,
+ "limit_colocadas": 3,
+ "limit_preenchidas": 2,
+ "vetos_queda": 0,
+ "saidas_queda": 0,
+ "ia": "stub",
+ "chamadas_modelo": null,
+ "compras": 2,
+ "trava_meta": null,
+ "trava_acionada": null,
+ "segundos": 206.3
+}

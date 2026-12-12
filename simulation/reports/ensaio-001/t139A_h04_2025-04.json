@@ -1,0 +1,108 @@
+{
+ "cenario": "t139A_h04_2025-04",
+ "descricao": "T-139 config A (trail 8/2.5 D1), trava de meta 13 USDT externa",
+ "tipo": "t139",
+ "extras": true,
+ "inicio": "2025-04-20",
+ "dias": 25.0,
+ "saldo_inicial": 11.0,
+ "saldo_final": 13.0318,
+ "retorno_pct": 18.47,
+ "tocou": {
+  "13.0": {
+   "instante": "2025-05-12 13:09",
+   "dias": 22.55
+  },
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 8.97,
+ "trades": 4,
+ "trades_lista": [
+  {
+   "moeda": "XRP",
+   "entrada": 1745146573.0,
+   "preco_entrada": 2.053806389255888,
+   "stop_pct": 4.0,
+   "saida": 1745361251.0,
+   "preco_saida_obs": 2.19764,
+   "preco_saida_fill": 2.1965411807692306,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 7.00327019608814,
+   "pl_fill_pct": 6.949768598444006
+  },
+  {
+   "moeda": "XRP",
+   "entrada": 1745474173.0,
+   "preco_entrada": 2.186792848859749,
+   "stop_pct": 4.87,
+   "saida": 1745835611.0,
+   "preco_saida_obs": 2.3059,
+   "preco_saida_fill": 2.3047470490566035,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 5.446659074377194,
+   "pl_fill_pct": 5.3939357016993705
+  },
+  {
+   "moeda": "XRP",
+   "entrada": 1745965693.0,
+   "preco_entrada": 2.2509849304492704,
+   "stop_pct": 4.0,
+   "saida": 1746018311.0,
+   "preco_saida_obs": 2.159,
+   "preco_saida_fill": 2.1579205,
+   "motivo": "STOP_LOSS_DINAMICO",
+   "pl_bot_pct": -4.086430309016395,
+   "pl_fill_pct": -4.13438709386188
+  },
+  {
+   "moeda": "XRP",
+   "entrada": 1746018433.0,
+   "preco_entrada": 2.1744867012054865,
+   "stop_pct": 4.0,
+   "saida": 1746352810.0,
+   "preco_saida_obs": 2.1801,
+   "preco_saida_fill": 2.1790099509433962,
+   "motivo": "SAIDA_QUEDA",
+   "pl_bot_pct": 0.25814362494843296,
+   "pl_fill_pct": 0.20801459652073362
+  },
+  {
+   "moeda": "XRP",
+   "entrada": 1746971653.0,
+   "preco_entrada": 2.3634011093419782,
+   "stop_pct": 4.87,
+   "motivo": "ABERTA_NO_FIM"
+  }
+ ],
+ "taxas_usdt": 0.1174,
+ "pct_tempo_usdt": 46.3,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 0,
+ "amostra_erros": [],
+ "erros_por_tipo": {},
+ "carteira_final": {
+  "USDT": 13.03176413774109
+ },
+ "ordens_abertas_fim": [],
+ "bot_em_operacao_fim": true,
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 0,
+ "ordens_recusadas_injetadas": 0,
+ "scouts": 9365,
+ "scouts_alarme": 707,
+ "moedas_mineradas": 4654,
+ "chamadas_ia_entrada": 5,
+ "limit_colocadas": 0,
+ "limit_preenchidas": 0,
+ "vetos_queda": 22,
+ "saidas_queda": 1,
+ "ia": "stub",
+ "chamadas_modelo": null,
+ "compras": 5,
+ "trava_meta": 13.0,
+ "trava_acionada": "2025-05-12 13:09",
+ "segundos": 737.9
+}

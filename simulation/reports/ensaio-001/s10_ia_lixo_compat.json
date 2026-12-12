@@ -1,0 +1,65 @@
+{
+ "cenario": "s10_ia_lixo_compat",
+ "descricao": "IA (ag-llm, modo compat) com cliente devolvendo lixo",
+ "tipo": "sintetico",
+ "extras": true,
+ "inicio": "2025-04-20",
+ "dias": 8,
+ "saldo_inicial": 11.0,
+ "saldo_final": 11.0,
+ "retorno_pct": 0.0,
+ "tocou": {
+  "13.0": null,
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 0.0,
+ "trades": 0,
+ "trades_lista": [],
+ "taxas_usdt": 0.0,
+ "pct_tempo_usdt": 100.0,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 3,
+ "amostra_erros": [
+  [
+   "2025-04-20 10:56",
+   "Erro na IA: Expecting ',' delimiter: line 1 column 47 (char 46)"
+  ],
+  [
+   "2025-04-24 05:58",
+   "Erro na IA: Expecting value: line 1 column 1 (char 0)"
+  ],
+  [
+   "2025-04-24 08:26",
+   "Erro na IA: Expecting value: line 1 column 1 (char 0)"
+  ]
+ ],
+ "erros_por_tipo": {
+  "Erro na IA# Expecting value# line # column # (char #)": 2,
+  "Erro na IA# Expecting '#' delimiter# line # column # (char #)": 1
+ },
+ "carteira_final": {
+  "USDT": 11.0
+ },
+ "ordens_abertas_fim": [],
+ "bot_em_operacao_fim": false,
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 0,
+ "ordens_recusadas_injetadas": 0,
+ "scouts": 3647,
+ "scouts_alarme": 575,
+ "moedas_mineradas": 434,
+ "chamadas_ia_entrada": 2,
+ "limit_colocadas": 0,
+ "limit_preenchidas": 0,
+ "vetos_queda": 0,
+ "saidas_queda": 0,
+ "ia": "lixo_compat",
+ "chamadas_modelo": 6,
+ "compras": 0,
+ "trava_meta": null,
+ "trava_acionada": null,
+ "segundos": 104.5
+}

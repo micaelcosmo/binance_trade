@@ -1,0 +1,83 @@
+{
+ "cenario": "s07_ordem_recusada",
+ "descricao": "corretora recusa uma em cada duas ordens",
+ "tipo": "sintetico",
+ "extras": true,
+ "inicio": "2025-04-20",
+ "dias": 8,
+ "saldo_inicial": 11.0,
+ "saldo_final": 11.2975,
+ "retorno_pct": 2.7,
+ "tocou": {
+  "13.0": null,
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 1.95,
+ "trades": 1,
+ "trades_lista": [
+  {
+   "moeda": "XRP",
+   "entrada": 1745480111.0,
+   "preco_entrada": 2.1505,
+   "stop_pct": 4.69,
+   "saida": 1745502071.0,
+   "preco_saida_obs": 2.21476,
+   "preco_saida_fill": 2.2136526204081632,
+   "motivo": "TAKE_PROFIT",
+   "pl_bot_pct": 2.9881422924901178,
+   "pl_fill_pct": 2.9366482403238026
+  }
+ ],
+ "taxas_usdt": 0.0216,
+ "pct_tempo_usdt": 96.8,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 4,
+ "amostra_erros": [
+  [
+   "2025-04-20 10:56",
+   "❌ [PAPEL] Ordem limit recusada para XRPUSDT: [ensaio] Order would immediately trigger / service unavailable (recusa injetada)"
+  ],
+  [
+   "2025-04-24 04:00",
+   "❌ [PAPEL] Ordem limit recusada para XRPUSDT: [ensaio] Order would immediately trigger / service unavailable (recusa injetada)"
+  ],
+  [
+   "2025-04-24 13:41",
+   "Exceção no pré-check de saída (segue para a varredura): [ensaio] Order would immediately trigger / service unavailable (recusa injetada)"
+  ],
+  [
+   "2025-04-27 01:59",
+   "❌ [PAPEL] Ordem limit recusada para XRPUSDT: [ensaio] Order would immediately trigger / service unavailable (recusa injetada)"
+  ]
+ ],
+ "erros_por_tipo": {
+  "❌ [PAPEL] Ordem limit recusada para XRPUSDT# [ensaio] Order would imme": 3,
+  "Exceção no pré#check de saída (segue para a varredura)# [ensaio] Order": 1
+ },
+ "carteira_final": {
+  "USDT": 11.083550940162,
+  "XRP": 0.09499999999999975
+ },
+ "ordens_abertas_fim": [],
+ "bot_em_operacao_fim": false,
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 0,
+ "ordens_recusadas_injetadas": 4,
+ "scouts": 3630,
+ "scouts_alarme": 558,
+ "moedas_mineradas": 732,
+ "chamadas_ia_entrada": 6,
+ "limit_colocadas": 3,
+ "limit_preenchidas": 1,
+ "vetos_queda": 0,
+ "saidas_queda": 0,
+ "ia": "stub",
+ "chamadas_modelo": null,
+ "compras": 1,
+ "trava_meta": null,
+ "trava_acionada": null,
+ "segundos": 158.1
+}

@@ -1,0 +1,95 @@
+{
+ "cenario": "t139B_h02_2024-11",
+ "descricao": "T-139 config B (trail 20/6 D1), trava de meta 13 USDT externa",
+ "tipo": "t139",
+ "extras": true,
+ "inicio": "2024-11-05",
+ "dias": 25.0,
+ "saldo_inicial": 11.0,
+ "saldo_final": 13.011,
+ "retorno_pct": 18.28,
+ "tocou": {
+  "13.0": {
+   "instante": "2024-11-10 01:10",
+   "dias": 5.05
+  },
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 5.63,
+ "trades": 0,
+ "trades_lista": [
+  {
+   "moeda": "DOGE",
+   "entrada": 1730959693.0,
+   "preco_entrada": 0.19258224300553284,
+   "stop_pct": 7.0,
+   "motivo": "ABERTA_NO_FIM"
+  }
+ ],
+ "taxas_usdt": 0.0238,
+ "pct_tempo_usdt": 44.3,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 1296,
+ "amostra_erros": [
+  [
+   "2024-11-05 00:00",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 00:16",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 00:32",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 00:48",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 01:04",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 01:20",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 01:36",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-11-05 01:52",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ]
+ ],
+ "erros_por_tipo": {
+  "Erro na extração de métricas de TRUMPUSDT# Invalid symbol TRUMPUSDT": 1296
+ },
+ "carteira_final": {
+  "USDT": 13.01095799273208
+ },
+ "ordens_abertas_fim": [],
+ "bot_em_operacao_fim": true,
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 0,
+ "ordens_recusadas_injetadas": 0,
+ "scouts": 2121,
+ "scouts_alarme": 163,
+ "moedas_mineradas": 1590,
+ "chamadas_ia_entrada": 1,
+ "limit_colocadas": 0,
+ "limit_preenchidas": 0,
+ "vetos_queda": 0,
+ "saidas_queda": 0,
+ "ia": "stub",
+ "chamadas_modelo": null,
+ "compras": 1,
+ "trava_meta": 13.0,
+ "trava_acionada": "2024-11-10 02:24",
+ "segundos": 121.3
+}

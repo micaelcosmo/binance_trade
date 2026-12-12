@@ -1,0 +1,58 @@
+{
+ "cenario": "t139B_h08_2026-08",
+ "descricao": "T-139 config B (trail 20/6 D1), trava de meta 13 USDT externa",
+ "tipo": "t139",
+ "extras": true,
+ "inicio": "2026-08-01",
+ "dias": 25.0,
+ "saldo_inicial": 11.0,
+ "saldo_final": 10.7066,
+ "retorno_pct": -2.67,
+ "tocou": {
+  "13.0": null,
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 6.83,
+ "trades": 0,
+ "trades_lista": [
+  {
+   "moeda": "LINK",
+   "entrada": 1787412493.0,
+   "preco_entrada": 11.59199313677365,
+   "stop_pct": 7.0,
+   "motivo": "ABERTA_NO_FIM"
+  }
+ ],
+ "taxas_usdt": 0.0109,
+ "pct_tempo_usdt": 86.6,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 0,
+ "amostra_erros": [],
+ "erros_por_tipo": {},
+ "carteira_final": {
+  "USDT": 0.10999999999999943,
+  "LINK": 0.9385021114272403
+ },
+ "ordens_abertas_fim": [],
+ "bot_em_operacao_fim": true,
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 0,
+ "ordens_recusadas_injetadas": 0,
+ "scouts": 11159,
+ "scouts_alarme": 1559,
+ "moedas_mineradas": 2657,
+ "chamadas_ia_entrada": 1,
+ "limit_colocadas": 0,
+ "limit_preenchidas": 0,
+ "vetos_queda": 0,
+ "saidas_queda": 0,
+ "ia": "stub",
+ "chamadas_modelo": null,
+ "compras": 1,
+ "trava_meta": 13.0,
+ "trava_acionada": null,
+ "segundos": 563.4
+}

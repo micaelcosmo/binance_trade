@@ -1,0 +1,94 @@
+{
+ "cenario": "t139A_h01_2024-08",
+ "descricao": "T-139 config A (trail 8/2.5 D1), trava de meta 13 USDT externa",
+ "tipo": "t139",
+ "extras": true,
+ "inicio": "2024-08-01",
+ "dias": 25.0,
+ "saldo_inicial": 11.0,
+ "saldo_final": 11.2947,
+ "retorno_pct": 2.68,
+ "tocou": {
+  "13.0": null,
+  "14.0": null,
+  "15.0": null
+ },
+ "drawdown_max_pct": 5.21,
+ "trades": 0,
+ "trades_lista": [
+  {
+   "moeda": "BNB",
+   "entrada": 1724227633.0,
+   "preco_entrada": 558.219070998392,
+   "stop_pct": 4.0,
+   "motivo": "ABERTA_NO_FIM"
+  }
+ ],
+ "taxas_usdt": 0.0109,
+ "pct_tempo_usdt": 81.4,
+ "violacoes": [],
+ "excecoes": [],
+ "erros_logados": 7600,
+ "amostra_erros": [
+  [
+   "2024-08-01 00:00",
+   "Erro na extração de métricas de POLUSDT: Invalid symbol POLUSDT"
+  ],
+  [
+   "2024-08-01 00:00",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-08-01 00:16",
+   "Erro na extração de métricas de POLUSDT: Invalid symbol POLUSDT"
+  ],
+  [
+   "2024-08-01 00:16",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-08-01 00:32",
+   "Erro na extração de métricas de POLUSDT: Invalid symbol POLUSDT"
+  ],
+  [
+   "2024-08-01 00:32",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ],
+  [
+   "2024-08-01 00:48",
+   "Erro na extração de métricas de POLUSDT: Invalid symbol POLUSDT"
+  ],
+  [
+   "2024-08-01 00:48",
+   "Erro na extração de métricas de TRUMPUSDT: Invalid symbol TRUMPUSDT"
+  ]
+ ],
+ "erros_por_tipo": {
+  "Erro na extração de métricas de POLUSDT# Invalid symbol POLUSDT": 3800,
+  "Erro na extração de métricas de TRUMPUSDT# Invalid symbol TRUMPUSDT": 3800
+ },
+ "carteira_final": {
+  "USDT": 0.10999999999999943,
+  "BNB": 0.019488965056132006
+ },
+ "ordens_abertas_fim": [],
+ "bot_em_operacao_fim": true,
+ "reinicios": [],
+ "auditoria_prefiltro_falhas": [],
+ "falhas_injetadas": 0,
+ "ordens_recusadas_injetadas": 0,
+ "scouts": 11155,
+ "scouts_alarme": 1555,
+ "moedas_mineradas": 10334,
+ "chamadas_ia_entrada": 1,
+ "limit_colocadas": 0,
+ "limit_preenchidas": 0,
+ "vetos_queda": 195,
+ "saidas_queda": 0,
+ "ia": "stub",
+ "chamadas_modelo": null,
+ "compras": 1,
+ "trava_meta": 13.0,
+ "trava_acionada": null,
+ "segundos": 546.5
+}
