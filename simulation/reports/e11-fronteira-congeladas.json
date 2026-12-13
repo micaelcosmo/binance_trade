@@ -1,0 +1,132 @@
+{
+  "congelado_em": "2026-12-13T02:54:14-03:00",
+  "regra_de_escolha": "por (piso L, meta G): maior toque na calibração (sim, janelas até 2026-04-30); empate dentro de 2 p.p. → maior esperado com trava",
+  "regras_testadas": [
+    "cesta",
+    "vol14",
+    "mom7",
+    "c_piso",
+    "vol14_reg",
+    "mom7_reg"
+  ],
+  "pisos": [
+    10.0,
+    9.5,
+    9.0,
+    8.5,
+    8.0
+  ],
+  "metas": [
+    13.0,
+    14.0,
+    15.0
+  ],
+  "combinacoes_testadas": 90,
+  "escolhas": {
+    "8|13": {
+      "piso": 8.0,
+      "meta": 13.0,
+      "regra": "mom7",
+      "calib_toque_pct": 40.79,
+      "calib_esperado": 10.7137
+    },
+    "8|14": {
+      "piso": 8.0,
+      "meta": 14.0,
+      "regra": "mom7",
+      "calib_toque_pct": 28.25,
+      "calib_esperado": 10.7049
+    },
+    "8|15": {
+      "piso": 8.0,
+      "meta": 15.0,
+      "regra": "mom7",
+      "calib_toque_pct": 21.9,
+      "calib_esperado": 10.7729
+    },
+    "8.5|13": {
+      "piso": 8.5,
+      "meta": 13.0,
+      "regra": "mom7",
+      "calib_toque_pct": 40.32,
+      "calib_esperado": 10.7026
+    },
+    "8.5|14": {
+      "piso": 8.5,
+      "meta": 14.0,
+      "regra": "mom7",
+      "calib_toque_pct": 28.25,
+      "calib_esperado": 10.6914
+    },
+    "8.5|15": {
+      "piso": 8.5,
+      "meta": 15.0,
+      "regra": "mom7",
+      "calib_toque_pct": 21.9,
+      "calib_esperado": 10.7593
+    },
+    "9|13": {
+      "piso": 9.0,
+      "meta": 13.0,
+      "regra": "mom7",
+      "calib_toque_pct": 39.21,
+      "calib_esperado": 10.7726
+    },
+    "9|14": {
+      "piso": 9.0,
+      "meta": 14.0,
+      "regra": "mom7",
+      "calib_toque_pct": 27.3,
+      "calib_esperado": 10.7564
+    },
+    "9|15": {
+      "piso": 9.0,
+      "meta": 15.0,
+      "regra": "mom7",
+      "calib_toque_pct": 21.43,
+      "calib_esperado": 10.8269
+    },
+    "9.5|13": {
+      "piso": 9.5,
+      "meta": 13.0,
+      "regra": "mom7",
+      "calib_toque_pct": 37.3,
+      "calib_esperado": 10.9137
+    },
+    "9.5|14": {
+      "piso": 9.5,
+      "meta": 14.0,
+      "regra": "mom7",
+      "calib_toque_pct": 25.24,
+      "calib_esperado": 10.8485
+    },
+    "9.5|15": {
+      "piso": 9.5,
+      "meta": 15.0,
+      "regra": "mom7",
+      "calib_toque_pct": 20.48,
+      "calib_esperado": 10.9332
+    },
+    "10|13": {
+      "piso": 10.0,
+      "meta": 13.0,
+      "regra": "mom7",
+      "calib_toque_pct": 31.75,
+      "calib_esperado": 10.9831
+    },
+    "10|14": {
+      "piso": 10.0,
+      "meta": 14.0,
+      "regra": "mom7",
+      "calib_toque_pct": 20.95,
+      "calib_esperado": 10.9028
+    },
+    "10|15": {
+      "piso": 10.0,
+      "meta": 15.0,
+      "regra": "mom7",
+      "calib_toque_pct": 17.3,
+      "calib_esperado": 10.9816
+    }
+  }
+}

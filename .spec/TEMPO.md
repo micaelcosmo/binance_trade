@@ -1,6 +1,6 @@
 # TEMPO — estimado × gasto
 
-> Atualizado em **2026-12-12T20:31:48-03:00** · estimado total **3702 min** · gasto total **9271 min**. Tempos em minutos (relógio de parede).
+> Atualizado em **2026-12-13T03:06:14-03:00** · estimado total **4227 min** · gasto total **9349 min**. Tempos em minutos (relógio de parede).
 
 ## Por task
 
@@ -110,12 +110,17 @@
 | T-138 | Objetivo 11 -> 13/14/15 USDT em ate 25 dias so com parametros + trava de meta | 150.0 | 62.9 | -87 | 2026-12-12T17:19:49-03:00 | 2026-12-12T18:22:44-03:00 |
 | T-139 | Verificacao cruzada: config congelada rodando no bot real pelo ensaio | 60.0 | 128.8 | +69 | 2026-12-12T18:22:52-03:00 | 2026-12-12T20:31:37-03:00 |
 | T-140 | Relatorio final do E10 | 30.0 | 35.1 | +5 | 2026-12-12T19:56:33-03:00 | 2026-12-12T20:31:37-03:00 |
+| T-141 | Pesquisa: rotação por momentum + regime | 210.0 | 42.6 | -167 | 2026-12-13T02:23:21-03:00 | 2026-12-13T03:05:59-03:00 |
+| T-142 | Pesquisa: rompimento/tendência por moeda + regime | 210.0 | 25.2 | -185 | 2026-12-13T02:23:24-03:00 | 2026-12-13T02:48:39-03:00 |
+| T-143 | Auditoria adversarial independente da melhor candidata | 45.0 | — | — | 2026-12-13T03:06:01-03:00 | 2026-12-13T03:06:01-03:00 |
+| T-144 | Relatório final E11 + commit + entrega até 08:00 | 60.0 | — | — | 2026-12-13T03:06:04-03:00 | 2026-12-13T03:06:04-03:00 |
+| T-145 | Fronteira toque x risco | — | 9.8 | — | 2026-12-13T02:49:16-03:00 | 2026-12-13T02:59:05-03:00 |
 
 ## Por agente
 
 | agente | criado | encerrado | vivo (min) |
 |---|---|---|---|
-| orquestrador | 2026-11-10T23:49:29-03:00 | — | 45882.3 |
+| orquestrador | 2026-11-10T23:49:29-03:00 | — | 46276.8 |
 | ag-spec | 2026-11-10T23:51:53-03:00 | 2026-11-11T00:18:26-03:00 | 26.6 |
 | ag-sim | 2026-11-10T23:52:06-03:00 | 2026-11-15T06:18:02-03:00 | 6145.9 |
 | ag-ui | 2026-11-10T23:52:07-03:00 | 2026-11-11T00:36:13-03:00 | 44.1 |
@@ -127,6 +132,8 @@
 | ag-painel | 2026-11-15T23:06:07-03:00 | 2026-11-15T23:26:04-03:00 | 19.9 |
 | ag-ensaio | 2026-12-12T17:18:00-03:00 | 2026-12-12T19:54:38-03:00 | 156.6 |
 | ag-llm | 2026-12-12T17:18:03-03:00 | 2026-12-12T18:15:23-03:00 | 57.3 |
+| ag-momentum | 2026-12-13T02:23:32-03:00 | 2026-12-13T03:06:07-03:00 | 42.6 |
+| ag-tendencia | 2026-12-13T02:23:34-03:00 | 2026-12-13T02:59:09-03:00 | 35.6 |
 
 <!-- DATA:BEGIN (gerado por devpanel/track.py — não edite à mão) -->
 ```yaml
@@ -647,10 +654,34 @@ tasks:
     spent_min: 35.1
     started_at: '2026-12-12T19:56:33-03:00'
     finished_at: '2026-12-12T20:31:37-03:00'
+  T-141:
+    estimate_min: 210.0
+    started_at: '2026-12-13T02:23:21-03:00'
+    spent_min: 42.6
+    finished_at: '2026-12-13T03:05:59-03:00'
+  T-142:
+    estimate_min: 210.0
+    started_at: '2026-12-13T02:23:24-03:00'
+    spent_min: 25.2
+    finished_at: '2026-12-13T02:48:39-03:00'
+  T-143:
+    estimate_min: 45.0
+    spent_min: 0.0
+    started_at: '2026-12-13T03:06:01-03:00'
+    finished_at: '2026-12-13T03:06:01-03:00'
+  T-144:
+    estimate_min: 60.0
+    spent_min: 0.0
+    started_at: '2026-12-13T03:06:04-03:00'
+    finished_at: '2026-12-13T03:06:04-03:00'
+  T-145:
+    started_at: '2026-12-13T02:49:16-03:00'
+    spent_min: 9.8
+    finished_at: '2026-12-13T02:59:05-03:00'
 agents:
   orquestrador:
     spawned_at: '2026-11-10T23:49:29-03:00'
-    alive_min: 45882.3
+    alive_min: 46276.8
   ag-spec:
     spawned_at: '2026-11-10T23:51:53-03:00'
     alive_min: 26.6
@@ -695,8 +726,16 @@ agents:
     spawned_at: '2026-12-12T17:18:03-03:00'
     alive_min: 57.3
     ended_at: '2026-12-12T18:15:23-03:00'
+  ag-momentum:
+    spawned_at: '2026-12-13T02:23:32-03:00'
+    alive_min: 42.6
+    ended_at: '2026-12-13T03:06:07-03:00'
+  ag-tendencia:
+    spawned_at: '2026-12-13T02:23:34-03:00'
+    alive_min: 35.6
+    ended_at: '2026-12-13T02:59:09-03:00'
 totals:
-  estimate_min: 3702.0
-  spent_min: 9271.1
+  estimate_min: 4227.0
+  spent_min: 9348.7
 ```
 <!-- DATA:END -->

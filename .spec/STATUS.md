@@ -1,13 +1,13 @@
 # STATUS — acompanhamento de desenvolvimento
 
-> Atualizado em **2026-12-12T20:31:48-03:00** · branch `check_strategies` · versão `v3.14.0` · 102/104 tasks concluídas.
+> Atualizado em **2026-12-13T03:06:14-03:00** · branch `check_strategies` · versão `v3.14.0` · 106/109 tasks concluídas.
 > Fonte de verdade = bloco YAML no fim. Atualize via `python devpanel/track.py ...`. Painel: `python devpanel/server.py` → http://127.0.0.1:5055
 
 ## Agentes
 
 | id | nome | status | task | step atual | heartbeat |
 |---|---|---|---|---|---|
-| orquestrador | Orquestrador | waiting | T-139 | coordenando E10 (17:16-22:16) | 2026-12-12T20:31:46-03:00 |
+| orquestrador | Orquestrador | waiting | T-144 | coordenando E10 (17:16-22:16) | 2026-12-13T03:06:11-03:00 |
 | ag-spec | Arquiteto .spec | done | T-014 | concluído | 2026-11-11T00:18:26-03:00 |
 | ag-sim | Estrategista | done | T-127 | fim 06:18: 4 salvas (fora da amostra; reprovadas no original 65–68%); média ≤ 0; ciclos seguidos encolhem o saldo; ver teses-001.md | 2026-11-15T06:18:02-03:00 |
 | ag-ui | Designer do app | done | T-031 | concluído | 2026-11-11T00:36:13-03:00 |
@@ -19,6 +19,8 @@
 | ag-painel | Dev do painel | done | T-135 | concluido | 2026-11-15T23:26:04-03:00 |
 | ag-ensaio | Ensaiador | done | T-136 | concluído | 2026-12-12T19:54:38-03:00 |
 | ag-llm | Dev da IA | done | T-137 | concluído | 2026-12-12T18:15:23-03:00 |
+| ag-momentum | Momentum | done | T-141 | — | 2026-12-13T03:06:07-03:00 |
+| ag-tendencia | Tendência | done | T-145 | — | 2026-12-13T02:59:09-03:00 |
 
 ## Épicos
 
@@ -35,6 +37,7 @@
 | E8 | — | Pendencias de 15/11 e consolidacao | todo |
 | E9 | — | Implementar as decisoes de 15/11 (bot, papel e tese profit_gain + modo queda) | done |
 | E10 | — | Ensaio adversarial: 11 -> 13+ USDT em ate 25 dias, IA deterministica (5h, ate 22:16) | done |
+| E11 | — | Estratégia nova: 11 -> 13/14/15 USDT em 25 dias | done |
 
 ## Tasks
 
@@ -144,6 +147,11 @@
 | T-138 | E10 | Objetivo 11 -> 13/14/15 USDT em ate 25 dias so com parametros + trava de meta | done | ag-estrategista | 5/5 |
 | T-139 | E10 | Verificacao cruzada: config congelada rodando no bot real pelo ensaio | done | orquestrador | 0/0 |
 | T-140 | E10 | Relatorio final do E10 | done | orquestrador | 0/0 |
+| T-141 | E11 | Pesquisa: rotação por momentum + regime | done | ag-momentum | 5/5 |
+| T-142 | E11 | Pesquisa: rompimento/tendência por moeda + regime | done | ag-tendencia | 3/4 |
+| T-143 | E11 | Auditoria adversarial independente da melhor candidata | cancelled | — | 0/0 |
+| T-144 | E11 | Relatório final E11 + commit + entrega até 08:00 | done | orquestrador | 0/0 |
+| T-145 | E11 | Fronteira toque x risco | done | ag-tendencia | 4/5 |
 
 ## Decisões para o Micael
 
@@ -187,21 +195,21 @@
 
 ## Últimos eventos
 
-- `2026-12-12T20:31:46-03:00` **orquestrador** — status → waiting
-- `2026-12-12T20:31:37-03:00` **orquestrador** — T-140 doing → done
-- `2026-12-12T20:31:37-03:00` **orquestrador** — T-139 doing → done
-- `2026-12-12T19:56:33-03:00` **orquestrador** — T-140 todo → doing
-- `2026-12-12T19:54:33-03:00` **orquestrador** — T-136 review → done
-- `2026-12-12T19:52:06-03:00` **ag-ensaio** — status → done
-- `2026-12-12T19:52:03-03:00` **ag-ensaio** — T-136 doing → review
-- `2026-12-12T19:52:03-03:00` **ag-ensaio** — T-136 ✓ relatorio do ensaio
-- `2026-12-12T19:16:10-03:00` **ag-ensaio** — T-136 ✓ paridade bot real x engine
-- `2026-12-12T18:52:52-03:00` **ag-ensaio** — T-136 ✓ invariantes e falhas injetadas
-- `2026-12-12T18:22:52-03:00` **orquestrador** — T-139 todo → doing
-- `2026-12-12T18:22:44-03:00` **orquestrador** — T-138 review → done
-- `2026-12-12T18:22:03-03:00` **ag-estrategista** — status → done
-- `2026-12-12T18:21:57-03:00` **ag-estrategista** — T-138 doing → review
-- `2026-12-12T18:21:57-03:00` **ag-estrategista** — T-138 ✓ relatorio
+- `2026-12-13T03:06:11-03:00` **orquestrador** — status → waiting
+- `2026-12-13T03:06:04-03:00` **orquestrador** — T-144 todo → done
+- `2026-12-13T03:06:01-03:00` **orquestrador** — T-143 todo → cancelled
+- `2026-12-13T03:05:59-03:00` **orquestrador** — T-141 review → done
+- `2026-12-13T03:03:26-03:00` **ag-momentum** — T-141 ✓ 1
+- `2026-12-13T03:03:11-03:00` **ag-momentum** — status → done
+- `2026-12-13T03:03:09-03:00` **ag-momentum** — T-141 doing → review
+- `2026-12-13T02:59:05-03:00` **orquestrador** — T-145 review → done
+- `2026-12-13T02:57:55-03:00` **ag-tendencia** — status → done
+- `2026-12-13T02:57:51-03:00` **ag-tendencia** — T-145 doing → review
+- `2026-12-13T02:57:51-03:00` **ag-tendencia** — T-145 ✓ 4
+- `2026-12-13T02:57:44-03:00` **ag-momentum** — T-141 ✓ validação V1/V2 + relatório
+- `2026-12-13T02:57:40-03:00` **ag-momentum** — T-141 ✓ congelar ≤3 candidatas
+- `2026-12-13T02:54:26-03:00` **ag-tendencia** — T-145 ✓ Validação V1+V2 + relatório
+- `2026-12-13T02:54:22-03:00` **ag-tendencia** — T-145 ✓ Congelar regra por (L,G)
 
 <!-- DATA:BEGIN (gerado por devpanel/track.py — não edite à mão) -->
 ```yaml
@@ -218,11 +226,11 @@ agents:
 - id: orquestrador
   name: Orquestrador
   role: Planeja, cria/encerra agentes, commita
-  task: T-139
+  task: T-144
   step: coordenando E10 (17:16-22:16)
   kind: orchestrator
   status: waiting
-  heartbeat: '2026-12-12T20:31:46-03:00'
+  heartbeat: '2026-12-13T03:06:11-03:00'
   step_log:
   - at: '2026-11-11T23:33:05-03:00'
     step: 'aprovador: janela 5d · params atual'
@@ -601,6 +609,20 @@ agents:
     step: retomado após queda
   - at: '2026-12-12T18:15:23-03:00'
     step: concluído
+- id: ag-momentum
+  name: Momentum
+  role: pesquisa rotação por momentum
+  task: T-141
+  status: done
+  heartbeat: '2026-12-13T03:06:07-03:00'
+  step: null
+- id: ag-tendencia
+  name: Tendência
+  role: pesquisa rompimento/tendência
+  task: T-145
+  status: done
+  heartbeat: '2026-12-13T02:59:09-03:00'
+  step: null
 epics:
 - id: E0
   title: Painel de acompanhamento do desenvolvimento
@@ -650,6 +672,11 @@ epics:
   status: done
   note: 'Objetivo 11->13 em 25d nao e alcancavel so com config; IA deterministica entregue; ensaio do bot real entregue.
     Relatorio: simulation/reports/e10-relatorio-final.md'
+- id: E11
+  title: 'Estratégia nova: 11 -> 13/14/15 USDT em 25 dias'
+  status: done
+  note: Nenhuma estratégia com vantagem real (362 variantes, 3 famílias). Meta = aposta; fronteira medida. Relatório
+    e11-relatorio-final.md
 tasks:
 - id: T-001
   title: CLI track.py (STATUS/TEMPO com lock)
@@ -2328,6 +2355,86 @@ tasks:
   steps: []
   note: relatorio final entregue; commits v3.22.0-v3.24.1
   deliverable: simulation/reports/e10-relatorio-final.md
+- id: T-141
+  title: 'Pesquisa: rotação por momentum + regime'
+  epic: E11
+  agent: ag-momentum
+  status: done
+  steps:
+  - name: '1'
+    done: true
+    at: '2026-12-13T03:03:26-03:00'
+  - name: simulador momentum + sanidade + teste sem lookahead
+    done: true
+    at: '2026-12-13T02:29:16-03:00'
+  - name: calibração (grid ≤150 variantes, CSV)
+    done: true
+    at: '2026-12-13T02:37:04-03:00'
+  - name: congelar ≤3 candidatas
+    done: true
+    at: '2026-12-13T02:57:40-03:00'
+  - name: validação V1/V2 + relatório
+    done: true
+    at: '2026-12-13T02:57:44-03:00'
+  note: 'conferido: congelou 02:57:38 antes da validação 02:59; 145 variantes; testes ok. Não passa: A toca 13 em
+    28,7%, esperado 10,85'
+- id: T-142
+  title: 'Pesquisa: rompimento/tendência por moeda + regime'
+  epic: E11
+  agent: ag-tendencia
+  status: done
+  steps:
+  - name: Leitura protocolo + simulador + sanidade
+    done: false
+  - name: Grid de calibração (sim, ≤2026-04-30)
+    done: true
+    at: '2026-12-13T02:29:49-03:00'
+  - name: Congelar candidatas
+    done: true
+    at: '2026-12-13T02:42:08-03:00'
+  - name: Validação V1/V2 + relatório + testes
+    done: true
+    at: '2026-12-13T02:42:12-03:00'
+  note: 'conferido pelo orquestrador: congelou 02:42:06 antes da validação 02:43; 122 variantes; 10 testes ok; sanidade
+    = E10. Não passa: melhor C toca 13 em 28,6%, esperado 11,07±0,16'
+  deliverable: simulation/reports/e11-tendencia.md
+- id: T-143
+  title: Auditoria adversarial independente da melhor candidata
+  epic: E11
+  status: cancelled
+  steps: []
+  note: sem candidata positiva para auditar; 2 simuladores independentes batem com E10 e entre si
+- id: T-144
+  title: Relatório final E11 + commit + entrega até 08:00
+  epic: E11
+  agent: orquestrador
+  status: done
+  steps: []
+  note: relatório final entregue 03:15
+  deliverable: simulation/reports/e11-relatorio-final.md
+- id: T-145
+  title: Fronteira toque x risco
+  epic: E11
+  agent: ag-tendencia
+  status: done
+  steps:
+  - name: Simulador aposta com piso + teste
+    done: false
+  - name: Calibração 6 regras x 5 pisos
+    done: true
+    at: '2026-12-13T02:54:18-03:00'
+  - name: Congelar regra por (L,G)
+    done: true
+    at: '2026-12-13T02:54:22-03:00'
+  - name: Validação V1+V2 + relatório
+    done: true
+    at: '2026-12-13T02:54:26-03:00'
+  - name: '4'
+    done: true
+    at: '2026-12-13T02:57:51-03:00'
+  note: 'conferido: congelou 02:54:14 antes da validação 02:55; 8 testes ok. Fronteira: nenhuma (L,G) acima do teórico
+    de vantagem zero; esperado 10,50–10,77'
+  deliverable: simulation/reports/e11-fronteira.md
 decisions:
 - id: D-001
   question: O painel de referência (trycloudflare) devolve 403 para acesso automatizado; o layout foi desenhado
@@ -2732,113 +2839,6 @@ decisions:
   blocking: false
   opened_at: '2026-11-15T23:06:03-03:00'
 events:
-- at: '2026-11-13T00:31:47-03:00'
-  who: orquestrador
-  msg: status → active
-- at: '2026-11-15T03:18:43-03:00'
-  who: orquestrador
-  msg: T-098 ✓ abas no index.html
-- at: '2026-11-15T03:18:43-03:00'
-  who: orquestrador
-  msg: T-098 ✓ conferir com prints (desktop e celular)
-- at: '2026-11-15T03:18:43-03:00'
-  who: orquestrador
-  msg: T-098 doing → done
-- at: '2026-11-15T03:18:44-03:00'
-  who: orquestrador
-  msg: T-099 ✓ abas no papel.html
-- at: '2026-11-15T03:18:44-03:00'
-  who: orquestrador
-  msg: T-099 ✓ conferir com prints (desktop e celular)
-- at: '2026-11-15T03:18:44-03:00'
-  who: orquestrador
-  msg: T-099 doing → done
-- at: '2026-11-15T03:20:33-03:00'
-  who: ag-sim
-  msg: status → active
-- at: '2026-11-15T03:21:56-03:00'
-  who: ag-sim
-  msg: T-100 todo → doing
-- at: '2026-11-15T03:24:29-03:00'
-  who: ag-sim
-  msg: T-100 ✓ ler calibrador/dados e definir janelas
-- at: '2026-11-15T03:27:43-03:00'
-  who: ag-sim
-  msg: T-100 ✓ motor vetorizado (numpy) com prova por janela
-- at: '2026-11-15T03:27:44-03:00'
-  who: ag-sim
-  msg: 'T-100 ✓ sanidade: segurar cesta ~32%'
-- at: '2026-11-15T03:27:44-03:00'
-  who: ag-sim
-  msg: 'T-100 motor de teses pronto; sanidade: segurar cesta 31,6% calib (orquestrador 32%), moedas 27–35%'
-- at: '2026-11-15T03:28:08-03:00'
-  who: ag-sim
-  msg: T-100 doing → done
-- at: '2026-11-15T03:28:08-03:00'
-  who: ag-sim
-  msg: T-101 todo → doing
-- at: '2026-11-15T03:33:10-03:00'
-  who: ag-sim
-  msg: 'T-101 ✓ rodada 13: grade de rotação (janela, rebalanceio, 1–2 posições, histerese, regime BTC)'
-- at: '2026-11-15T03:33:11-03:00'
-  who: ag-sim
-  msg: T-101 ✓ diagnóstico do custo do caixa e das trocas
-- at: '2026-11-15T03:33:12-03:00'
-  who: ag-sim
-  msg: T-101 doing → done
-- at: '2026-11-15T03:33:12-03:00'
-  who: ag-sim
-  msg: 'R13 Tese A rotação momentum: teto 33,0% calib / 19,0% valid (≈ segurar cesta). Regime BTC piora 4–8 p.p.'
-- at: '2026-11-15T03:33:13-03:00'
-  who: ag-sim
-  msg: T-102 todo → doing
-- at: '2026-11-15T03:33:14-03:00'
-  who: ag-sim
-  msg: T-103 todo → doing
-- at: '2026-11-15T03:35:56-03:00'
-  who: ag-sim
-  msg: 'T-102 ✓ rodada 14: z-score/RSI/queda × alvo curto × tempo × 1–2 posições'
-- at: '2026-11-15T03:35:57-03:00'
-  who: ag-sim
-  msg: T-102 doing → done
-- at: '2026-11-15T03:35:59-03:00'
-  who: ag-sim
-  msg: 'R14 Tese B reversão à média: teto 34,9% calib / 33,3% valid (z ≤ −3 em 72 h, alvo 5%, 120 h). Alvo curto
-    perde para custo.'
-- at: '2026-11-15T03:36:51-03:00'
-  who: ag-sim
-  msg: 'T-103 ✓ rodada 15: rompimento Donchian × trailing/alvo/canal × filtro'
-- at: '2026-11-15T03:36:51-03:00'
-  who: ag-sim
-  msg: T-103 doing → done
-- at: '2026-11-15T03:36:52-03:00'
-  who: ag-sim
-  msg: 'R15 Tese C rompimento: teto 29,8% calib / 27,0% valid. Refutada (abaixo de segurar a cesta).'
-- at: '2026-11-15T03:36:53-03:00'
-  who: ag-sim
-  msg: T-106 todo → doing
-- at: '2026-11-15T03:41:00-03:00'
-  who: ag-sim
-  msg: 'T-106 ✓ rodada 16: escolha da moeda × entrada × escada × meta × stop'
-- at: '2026-11-15T03:41:01-03:00'
-  who: ag-sim
-  msg: 'R16 Tese E ciclo com meta: 74,9% calib / 61,9% valid (all-in na moeda mais volátil de 14 d, vende tudo ao
-    bater +4,2% e para). Falhas = faca: mediana −14%.'
-- at: '2026-11-15T03:43:18-03:00'
-  who: ag-sim
-  msg: 'T-106 ✓ rodada 17: meta × entrada na esticada × escada × stop com nova chance'
-- at: '2026-11-15T03:47:23-03:00'
-  who: ag-sim
-  msg: 'T-106 ✓ rodada 18: refutar execução da meta (limite fora da vela da compra / close / open seguinte) + risco
-    médio'
-- at: '2026-11-15T03:47:23-03:00'
-  who: ag-sim
-  msg: T-106 ✓ conferir 2 janelas à mão (aprovada e reprovada)
-- at: '2026-11-15T03:47:24-03:00'
-  who: ag-sim
-  msg: 'R18 refutação da meta: limite fora da vela da compra 75,3/61,9%; vender no close da vela (1h) 67,0/54,0%;
-    15m close 71,2/58,7%. Média/janela −0,3% calib, −2,0% valid; pior −35%. Janelas 03/05 e 09/05/2026 conferidas
-    à mão no CSV bruto (batem centavo a centavo).'
 - at: '2026-11-15T03:47:24-03:00'
   who: ag-sim
   msg: T-107 todo → doing
@@ -3705,14 +3705,115 @@ events:
 - at: '2026-12-12T20:31:46-03:00'
   who: orquestrador
   msg: status → waiting
-updated_at: '2026-12-12T20:31:48-03:00'
+- at: '2026-12-13T02:23:21-03:00'
+  who: ag-momentum
+  msg: T-141 todo → doing
+- at: '2026-12-13T02:23:24-03:00'
+  who: ag-tendencia
+  msg: T-142 todo → doing
+- at: '2026-12-13T02:23:32-03:00'
+  who: ag-momentum
+  msg: status → active
+- at: '2026-12-13T02:23:32-03:00'
+  who: ag-momentum
+  msg: agente criado (Momentum)
+- at: '2026-12-13T02:23:34-03:00'
+  who: ag-tendencia
+  msg: status → active
+- at: '2026-12-13T02:23:34-03:00'
+  who: ag-tendencia
+  msg: agente criado (Tendência)
+- at: '2026-12-13T02:23:37-03:00'
+  who: orquestrador
+  msg: status → active
+- at: '2026-12-13T02:24:35-03:00'
+  who: orquestrador
+  msg: 'E11 iniciado 02:31: 2 pesquisadores (momentum, tendência); agendador 07:13/07:47'
+- at: '2026-12-13T02:29:16-03:00'
+  who: ag-momentum
+  msg: T-141 ✓ simulador momentum + sanidade + teste sem lookahead
+- at: '2026-12-13T02:29:49-03:00'
+  who: ag-tendencia
+  msg: T-142 ✓ Grid de calibração (sim, ≤2026-04-30)
+- at: '2026-12-13T02:37:04-03:00'
+  who: ag-momentum
+  msg: T-141 ✓ calibração (grid ≤150 variantes, CSV)
+- at: '2026-12-13T02:42:08-03:00'
+  who: ag-tendencia
+  msg: T-142 ✓ Congelar candidatas
+- at: '2026-12-13T02:42:12-03:00'
+  who: ag-tendencia
+  msg: T-142 ✓ Validação V1/V2 + relatório + testes
+- at: '2026-12-13T02:46:57-03:00'
+  who: ag-tendencia
+  msg: T-142 doing → review
+- at: '2026-12-13T02:47:02-03:00'
+  who: ag-tendencia
+  msg: status → done
+- at: '2026-12-13T02:48:39-03:00'
+  who: orquestrador
+  msg: T-142 review → done
+- at: '2026-12-13T02:48:42-03:00'
+  who: ag-tendencia
+  msg: status → active
+- at: '2026-12-13T02:49:16-03:00'
+  who: ag-tendencia
+  msg: T-145 todo → doing
+- at: '2026-12-13T02:54:18-03:00'
+  who: ag-tendencia
+  msg: T-145 ✓ Calibração 6 regras x 5 pisos
+- at: '2026-12-13T02:54:22-03:00'
+  who: ag-tendencia
+  msg: T-145 ✓ Congelar regra por (L,G)
+- at: '2026-12-13T02:54:26-03:00'
+  who: ag-tendencia
+  msg: T-145 ✓ Validação V1+V2 + relatório
+- at: '2026-12-13T02:57:40-03:00'
+  who: ag-momentum
+  msg: T-141 ✓ congelar ≤3 candidatas
+- at: '2026-12-13T02:57:44-03:00'
+  who: ag-momentum
+  msg: T-141 ✓ validação V1/V2 + relatório
+- at: '2026-12-13T02:57:51-03:00'
+  who: ag-tendencia
+  msg: T-145 ✓ 4
+- at: '2026-12-13T02:57:51-03:00'
+  who: ag-tendencia
+  msg: T-145 doing → review
+- at: '2026-12-13T02:57:55-03:00'
+  who: ag-tendencia
+  msg: status → done
+- at: '2026-12-13T02:59:05-03:00'
+  who: orquestrador
+  msg: T-145 review → done
+- at: '2026-12-13T03:03:09-03:00'
+  who: ag-momentum
+  msg: T-141 doing → review
+- at: '2026-12-13T03:03:11-03:00'
+  who: ag-momentum
+  msg: status → done
+- at: '2026-12-13T03:03:26-03:00'
+  who: ag-momentum
+  msg: T-141 ✓ 1
+- at: '2026-12-13T03:05:59-03:00'
+  who: orquestrador
+  msg: T-141 review → done
+- at: '2026-12-13T03:06:01-03:00'
+  who: orquestrador
+  msg: T-143 todo → cancelled
+- at: '2026-12-13T03:06:04-03:00'
+  who: orquestrador
+  msg: T-144 todo → done
+- at: '2026-12-13T03:06:11-03:00'
+  who: orquestrador
+  msg: status → waiting
+updated_at: '2026-12-13T03:06:14-03:00'
 proxima:
-  texto: 'Micael decide: (1) rodar papel com trail 8/2.5+D1 e BNB p/ taxa; (2) abrir epico de nucleo: D1 no real,
-    Porteiro na vela fechada, espera pos-stop, cooldown pos-recusa, trava de meta/perda; (3) 1a chamada real do
-    Gemini deterministico: conferir ''Erro na IA:'' no log'
+  texto: 'Micael decide: (1) aceitar aposta com piso (fronteira), (2) pesquisar dados novos (funding/OI via API
+    pública), ou (3) mudar a meta para proteção + toque oportunista. Ver e11-relatorio-final.md seção 6'
   quando: ao acordar
   duracao: ~15 min
-  atualizado_em: '2026-12-12T20:31:48-03:00'
+  atualizado_em: '2026-12-13T03:06:14-03:00'
 links:
 - titulo: Web app do bot
   url: http://127.0.0.1:5000/
